@@ -58,6 +58,17 @@ class RemovalTests(PilotTestCase):
             "admin_password": "temporary-private",
         }
 
+    def test_native_account_actions_and_confirmation_need_no_custom_styles(self):
+        page = self.client.get(self.change)
+        self.assertTemplateUsed(page, "admin/grafana_connector/account/submit_line.html")
+        self.assertContains(page, 'class="deletelink"')
+        confirmation = self.client.get(self.url)
+        self.assertTemplateUsed(confirmation, "admin/delete_confirmation.html")
+        self.assertContains(confirmation, 'pattern="1256"')
+        for view in (page, confirmation):
+            self.assertNotContains(view, "grafana_connector/catalog.css")
+            self.assertNotContains(view, "--gc-")
+
     def test_explicit_delete_revokes_only_this_client_and_keeps_user(self):
         model = get_access_token_model()
         for client_id in ("aa-grafana", "other"):

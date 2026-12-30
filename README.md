@@ -53,7 +53,7 @@ The connector checks the bound OAuth identity, single organization and unprivile
 
 ### Upgrade from 0.1, 0.2 or 0.3
 
-Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and reload the AA web and task processes. For 0.3 installations, install the private query fallback before switching away from the previous AA reader. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
+Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and `python manage.py collectstatic --noinput`, then reload the AA web and task processes. For 0.3 installations, install the private query fallback before switching away from the previous AA reader. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
 
 ## Access model
 
@@ -112,6 +112,7 @@ Only the two OAuth machine endpoints are excluded from AA browser login. They st
 python manage.py check
 python manage.py migrate oauth2_provider
 python manage.py migrate grafana_connector
+python manage.py collectstatic --noinput
 python manage.py grafana_setup --secret-file /secure/path/new-client.secret
 python manage.py grafana_sync
 ```

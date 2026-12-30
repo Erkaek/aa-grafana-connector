@@ -136,7 +136,12 @@ def setup(request):
     active = bool(stored and stored.active and conf.site_matches(stored))
     result = error = None
     if request.method == "POST":
-        action = request.POST.get("action")
+        actions = request.POST.getlist("action") + [
+            key for key in ("check", "activate", "enable", "reader") if "_" + key in request.POST
+        ]
+        if len(actions) != 1:
+            raise PermissionDenied
+        action = actions[0]
         try:
             result = save_server(request.user, action, request.POST)
         except ValidationError as exc:

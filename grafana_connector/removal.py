@@ -162,6 +162,7 @@ def remove(request, object_id):
             "title": _("Delete Grafana account"),
             "opts": Account._meta,
             "account": account,
+            "object": account,
             "can_setup": True,
             "ready": ready,
             "site": site,

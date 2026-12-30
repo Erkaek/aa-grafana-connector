@@ -1,43 +1,39 @@
-{% extends "grafana_connector/admin_base.html" %}
-{% load i18n l10n %}
-{% block console %}
+{% extends "admin/delete_confirmation.html" %}
+{% load i18n l10n static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+{% block delete_confirm %}
 {% localize off %}
-<div class="gc"><div class="gc-server">
-  <header class="gc-top mb-4"><h1>{{ title }}</h1></header>
-  {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
-  <section class="gc-card p-4">
-    <div class="gc-top"><h2>{{ account.user.username|default:"—" }}</h2>
-      <span class="gc-chip">Grafana #{{ account.grafana_id|default:"—" }}</span>
-    </div>
-    <p class="gc-caption mt-1 gc-break">{{ account.login }}</p>
-    <div class="alert alert-danger">{% translate "This permanently deletes the managed Grafana account and its link. The Alliance Auth account and group memberships stay intact." %}</div>
-    <p class="gc-caption">{% translate "To prevent a new connection, also revoke the member’s Grafana service permission, including any inherited permissions." %}</p>
-    <hr>
-    {% if ready %}
+  {% if error %}<p class="errornote" role="alert">{{ error }}</p>{% endif %}
+  <h2>{{ account.user.username|default:"—" }} &middot; Grafana #{{ account.grafana_id|default:"—" }}</h2>
+  <p><code>{{ account.login }}</code></p>
+  <p><strong>{% translate "This permanently deletes the managed Grafana account and its link. The Alliance Auth account and group memberships stay intact." %}</strong></p>
+  <p>{% translate "To prevent a new connection, also revoke the member’s Grafana service permission, including any inherited permissions." %}</p>
+  {% if ready %}
     <form method="post" autocomplete="off">
       {% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
-      <h2>{% translate "Grafana server administrator" %}</h2>
-      <p class="gc-caption mt-2">{{ site.url }} · {% translate "These credentials are used once and never saved by the connector." %}</p>
-      <div class="gc-fields gc-pair mb-3">
-        <label>{% translate "Administrator login" %}<input required class="form-control mt-1" name="admin_name" maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-        <label>{% translate "Password" %}<input required class="form-control mt-1" type="password" maxlength="1024" name="admin_password" autocomplete="new-password"></label>
-      </div>
-      <label class="d-block mb-4">{% blocktranslate with number=account.grafana_id %}Enter ID {{ number }} to confirm deletion{% endblocktranslate %}
-        <input required name="confirm" class="form-control mt-1" autocomplete="off" inputmode="numeric" pattern="{{ account.grafana_id }}" maxlength="20">
-      </label>
-      <div class="gc-top">
-        <a class="btn btn-outline-secondary" href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Cancel" %}</a>
-        <button type="submit" class="btn gc-delete">{% translate "Permanently delete" %}</button>
-      </div>
+      <fieldset class="module aligned wide">
+        <h2>{% translate "Grafana server administrator" %}</h2>
+        <div class="description">{{ site.url }} &middot; {% translate "These credentials are used once and never saved by the connector." %}</div>
+        <div class="form-row"><div class="flex-container">
+          <label class="required" for="id_admin_name">{% translate "Administrator login" %}</label>
+          <input required id="id_admin_name" class="vTextField" name="admin_name" maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div></div>
+        <div class="form-row"><div class="flex-container">
+          <label class="required" for="id_admin_password">{% translate "Password" %}</label>
+          <input required id="id_admin_password" class="vTextField" type="password" maxlength="1024" name="admin_password" autocomplete="new-password">
+        </div></div>
+        <div class="form-row"><div class="flex-container">
+          <label class="required" for="id_confirm">{% blocktranslate with number=account.grafana_id %}Enter ID {{ number }} to confirm deletion{% endblocktranslate %}</label>
+          <input required id="id_confirm" class="vIntegerField" name="confirm" autocomplete="off" inputmode="numeric" pattern="{{ account.grafana_id }}" maxlength="20">
+        </div></div>
+      </fieldset>
+      <input type="submit" value="{% translate 'Permanently delete' %}">
+      <a class="button cancel-link" href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Cancel" %}</a>
     </form>
-    {% else %}
-    <div class="gc-note mb-3">{% translate "Deletion requires a connected server, active synchronization and a verified Grafana ID." %}</div>
-    <div class="gc-top">
-      <a class="btn btn-outline-secondary" href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Back to account" %}</a>
-      <a class="btn btn-primary" href="{% url 'admin:grafana_connector_setup' %}">{% translate "Configure server" %} →</a>
-    </div>
-    {% endif %}
-  </section>
-</div></div>
+  {% else %}
+    <p class="errornote">{% translate "Deletion requires a connected server, active synchronization and a verified Grafana ID." %}</p>
+    <p><a href="{% url 'admin:grafana_connector_setup' %}">{% translate "Configure server" %}</a> &middot;
+    <a href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Back to account" %}</a></p>
+  {% endif %}
 {% endlocalize %}
 {% endblock %}

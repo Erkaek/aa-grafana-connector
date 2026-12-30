@@ -51,7 +51,7 @@ Les filtres sont ceux de la requête validée. Les requêtes temporelles nécess
 
 ### Supprimer un compte Grafana
 
-Dans **Comptes**, ouvrez la fiche du membre puis choisissez **Supprimer le compte Grafana…** sous les boutons d’enregistrement. La suppression est réservée aux superutilisateurs Alliance Auth hors usurpation d’identité. Le serveur doit être connecté avec la synchronisation active. Le numéro Grafana doit être connu.
+Dans **Comptes**, ouvrez la fiche du membre puis choisissez **Supprimer le compte Grafana…** dans la barre d’enregistrement. La suppression est réservée aux superutilisateurs Alliance Auth hors usurpation d’identité. Le serveur doit être connecté avec la synchronisation active. Le numéro Grafana doit être connu.
 
 1. Vérifiez le nom du membre, le serveur et le numéro du compte affiché.
 2. Saisissez les identifiants d’un administrateur du **serveur** Grafana. L’[API d’administration Grafana](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/admin/) exige l’authentification Basic. Un jeton de service ne suffit pas. Le connecteur ne conserve pas ces identifiants.
@@ -63,7 +63,7 @@ Le connecteur vérifie l’identité OAuth, l’organisation unique et le rôle 
 
 ### Mise à niveau depuis les versions 0.1 à 0.3
 
-Pour une installation 0.3, installez le [relais privé](native.md) pour remplacer l’ancienne consultation dans Alliance Auth. Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
+Pour une installation 0.3, installez le [relais privé](native.md) pour remplacer l’ancienne consultation dans Alliance Auth. Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` et `python manage.py collectstatic --noinput` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
 
 ## Exemple de configuration
 
@@ -152,6 +152,7 @@ Depuis le répertoire du projet, vérifiez les migrations et créez le client OA
 python manage.py check
 python manage.py migrate oauth2_provider
 python manage.py migrate grafana_connector
+python manage.py collectstatic --noinput
 python manage.py grafana_setup --secret-file /chemin/prive/client.secret
 python manage.py grafana_sync
 ```

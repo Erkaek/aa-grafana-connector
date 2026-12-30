@@ -1,10 +1,5 @@
 {% load i18n %}
-<section class="gc-card p-4 mt-4">
-  <div class="gc-top">
-    <div><h2>{% translate "Connect your Grafana server" %}</h2>
-      <p class="gc-caption mt-2 mb-0">{% translate "No catalog, login or synchronization is active. Saved accounts and access rules are retained." %}</p>
-    </div>
-    {% if can_setup %}<a class="btn btn-primary" href="{% url 'admin:grafana_connector_setup' %}">{% translate "Configure server" %} <i class="fa-solid fa-arrow-right ms-2"></i></a>
-    {% else %}<span class="gc-caption">{% translate "Ask an Alliance Auth superuser to configure the server." %}</span>{% endif %}
-  </div>
-</section>
+<h2>{% translate "Connect your Grafana server" %}</h2>
+<p>{% translate "No catalog, login or synchronization is active. Saved accounts and access rules are retained." %}</p>
+{% if can_setup %}<p><a href="{% url 'admin:grafana_connector_setup' %}">{% translate "Configure server" %}</a></p>
+{% else %}<p>{% translate "Ask an Alliance Auth superuser to configure the server." %}</p>{% endif %}

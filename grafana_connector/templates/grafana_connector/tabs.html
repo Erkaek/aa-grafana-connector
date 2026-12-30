@@ -1,11 +1,15 @@
 {% load i18n %}
-  <div class="gc">
-    <nav class="gc-tabs" aria-label="Grafana">
-      {% if can_setup and request.user.is_superuser %}<a href="{% url 'admin:grafana_connector_setup' %}" {% if tab == "setup" %}aria-current="page"{% endif %}><i class="fa-server"></i>{% translate "Server" %}</a>{% endif %}
-      <a href="{% url 'admin:grafana_connector_manage' %}" {% if tab == "manage" %}aria-current="page"{% endif %}><i class="fa-sliders"></i>{% translate "Access" %}</a>
-      {% if can_setup and request.user.is_superuser %}<a href="{% url 'admin:grafana_connector_review' %}" {% if tab == "review" %}aria-current="page"{% endif %}><i class="fa-database"></i>{% translate "Sources" %}</a>{% endif %}
-      {% if perms.grafana_connector.view_account %}<a href="{% url 'admin:grafana_connector_account_changelist' %}" {% if opts.model_name == "account" %}aria-current="page"{% endif %}><i class="fa-users"></i>{% translate "Accounts" %}</a>{% endif %}
-      {% if perms.grafana_connector.view_profile %}<a href="{% url 'admin:grafana_connector_profile_changelist' %}" {% if opts.model_name == "profile" %}aria-current="page"{% endif %}>{% translate "Profiles" %}</a>{% endif %}
-      {% if perms.grafana_connector.view_grant %}<a href="{% url 'admin:grafana_connector_grant_changelist' %}" {% if opts.model_name == "grant" %}aria-current="page"{% endif %}>{% translate "Rules" %}</a>{% endif %}
-    </nav>
-  </div>
+<nav class="gc-tabs" aria-label="Grafana">
+  <p>
+    {% if can_setup and request.user.is_superuser %}
+      {% if tab == "setup" %}<strong aria-current="page">{% translate "Server" %}</strong>{% else %}<a href="{% url 'admin:grafana_connector_setup' %}">{% translate "Server" %}</a>{% endif %} &ensp;·&ensp;
+    {% endif %}
+    {% if tab == "manage" %}<strong aria-current="page">{% translate "Access" %}</strong>{% else %}<a href="{% url 'admin:grafana_connector_manage' %}">{% translate "Access" %}</a>{% endif %}
+    {% if can_setup and request.user.is_superuser %}
+      &ensp;·&ensp; {% if tab == "review" %}<strong aria-current="page">{% translate "Sources" %}</strong>{% else %}<a href="{% url 'admin:grafana_connector_review' %}">{% translate "Sources" %}</a>{% endif %}
+    {% endif %}
+    {% if perms.grafana_connector.view_account %}&ensp;·&ensp; <a href="{% url 'admin:grafana_connector_account_changelist' %}"{% if opts.model_name == 'account' %} aria-current="page"{% endif %}>{% if opts.model_name == 'account' %}<strong>{% translate "Accounts" %}</strong>{% else %}{% translate "Accounts" %}{% endif %}</a>{% endif %}
+    {% if perms.grafana_connector.view_profile %}&ensp;·&ensp; <a href="{% url 'admin:grafana_connector_profile_changelist' %}"{% if opts.model_name == 'profile' %} aria-current="page"{% endif %}>{% if opts.model_name == 'profile' %}<strong>{% translate "Profiles" %}</strong>{% else %}{% translate "Profiles" %}{% endif %}</a>{% endif %}
+    {% if perms.grafana_connector.view_grant %}&ensp;·&ensp; <a href="{% url 'admin:grafana_connector_grant_changelist' %}"{% if opts.model_name == 'grant' %} aria-current="page"{% endif %}>{% if opts.model_name == 'grant' %}<strong>{% translate "Rules" %}</strong>{% else %}{% translate "Rules" %}{% endif %}</a>{% endif %}
+  </p>
+</nav>

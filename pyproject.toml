@@ -29,7 +29,7 @@ version = {attr = "grafana_connector.__version__"}
 [tool.setuptools.packages.find]
 include = ["grafana_connector*"]
 [tool.setuptools.package-data]
-grafana_connector = ["templates/**/*.html", "locale/*/LC_MESSAGES/*"]
+grafana_connector = ["static/**/*.css", "templates/**/*.html", "locale/*/LC_MESSAGES/*"]
 
 [tool.ruff]
 line-length = 100

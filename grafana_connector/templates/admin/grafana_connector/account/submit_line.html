@@ -1,0 +1,8 @@
+{% extends "admin/submit_line.html" %}
+{% load i18n %}
+{% block submit-row %}
+  {{ block.super }}
+  {% if original and not is_popup and gc_configurable and request.user.is_superuser %}
+    <a class="deletelink" href="{% url 'admin:grafana_connector_account_remove' original.pk %}">{% translate "Delete Grafana account" %}…</a>
+  {% endif %}
+{% endblock %}

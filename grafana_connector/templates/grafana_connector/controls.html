@@ -42,26 +42,23 @@
       get('hint').hidden = !data.more;
       for (const item of data.items) {
         const a = document.createElement('a');
-        a.className = 'gc-person';
+        a.className = 'form-row';
         const params = new URLSearchParams({subject:item.key});
         if (get('filter').value) params.set('q', get('filter').value);
         a.href = '?' + params;
         a.setAttribute('aria-current', item.key === selected ? 'true' : 'false');
-        const icon = document.createElement('i');
-        icon.className = kind === 'group' ? 'fa-solid fa-users' : 'fa-solid fa-user';
-        const label = document.createElement('span');
-        label.textContent = item.label;
-        const count = document.createElement('span');
-        count.className = 'ms-auto gc-caption';
-        count.textContent = item.active ? (item.members ?? '') : '{{ inactive|escapejs }}';
-        a.append(icon,label,count);
+        const count = item.active ? item.members : '{{ inactive|escapejs }}';
+        a.textContent = item.label + (count == null ? '' : ' (' + count + ')');
         list.append(a);
       }
     } catch { if (seq === lookup) list.textContent = failure; }
   }
   for (const button of all('[data-kind]')) button.onclick = () => {
     kind = button.dataset.kind;
-    for (const el of all('[data-kind]')) el.classList.toggle('active',el === button);
+    for (const el of all('[data-kind]')) {
+      el.classList.toggle('default',el === button);
+      el.setAttribute('aria-pressed',String(el === button));
+    }
     get('search').value = '';
     get('search').focus();
     people();
@@ -99,7 +96,7 @@
     for (const field of choices) {
       const row = field.closest('[data-entry]');
       const dirty = field.value !== field.dataset.original;
-      row.dataset.dirty = String(dirty);
+      row.classList.toggle('selected', dirty);
       field.removeAttribute('name');
       if (dirty) {
         field.name = 'grant_' + row.dataset.entry;

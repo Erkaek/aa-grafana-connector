@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0rc2
+
+- Reuse the host admin's forms, tables, submit row, deletion confirmation and theme. Remove inline style blocks and custom icons. Load a small layout stylesheet only for active catalogs.
+- Use Alliance Auth's Bootstrap components for the member links. Run `collectstatic` when upgrading.
+
 ## 0.4.0rc1
 
 - Open dashboards in Grafana and retire the AA results page. Add a private reverse proxy fallback for approved native panels, with live session and assignment checks.

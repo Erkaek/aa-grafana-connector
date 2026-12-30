@@ -58,6 +58,7 @@ class AdminConsoleTests(PilotTestCase):
         ):
             page = self.client.get(url)
             self.assertContains(page, "gc-tabs")
+            self.assertNotContains(page, "grafana_connector/catalog.css")
             self.assertNotContains(page, SITE["TOKEN"])
         self.assertRedirects(
             self.client.get(reverse("admin:grafana_connector_server_changelist")), self.setup
@@ -106,6 +107,24 @@ class AdminConsoleTests(PilotTestCase):
         self.assertTrue(Account.objects.filter(pk=account.pk, enabled=True).exists())
         self.assertIsNone(conf.option("TOKEN"))
         self.assertEqual(self.client.get(self.setup).context["url"], "")
+
+    @patch("grafana_connector.server.Grafana")
+    def test_native_submit_buttons_identify_a_single_action(self, api):
+        api.return_value.resources.side_effect = rows
+        form = {k: v for k, v in self.data.items() if k != "action"}
+        self.assertContains(
+            self.client.post(self.setup, {**form, "_check": "Test"}), "Test successful"
+        )
+        self.assertEqual(
+            self.client.post(
+                self.setup, {**form, "_check": "Test", "_activate": "Save"}
+            ).status_code,
+            403,
+        )
+        self.assertFalse(Server.objects.exists())
+        self.client.post(self.setup, {**form, "_activate": "Save"})
+        self.assertFalse(conf.offline())
+        self.assertFalse(conf.enabled())
 
     def test_superuser_boundary_and_csrf(self):
         member = self.fresh()
@@ -163,6 +182,7 @@ class AdminConsoleTests(PilotTestCase):
         api.return_value.resources.side_effect = rows
         api.return_value.request.return_value = {"dashboard": dashboard()}
         response = self.client.get(self.review, {"uid": "a"})
+        self.assertContains(response, "grafana_connector/catalog.css")
         digest = response.context["panels"][0]["digest"]
         fields = {"uid": "a", "revision": str(record.revision), "allow": "7", "digest_7": digest}
         api.return_value.request.return_value = {"dashboard": dashboard("SELECT 43")}
