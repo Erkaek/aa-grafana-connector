@@ -9,8 +9,19 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--apply", action="store_true")
+        parser.add_argument(
+            "--if-connected",
+            action="store_true",
+            help="Skip a paused site without contacting Grafana.",
+        )
 
     def handle(self, *args, **options):
+        if options["if_connected"]:
+            from grafana_connector import conf
+
+            if conf.offline() or (options["apply"] and not conf.option("APPLY")):
+                self.stdout.write("Paused. No Grafana request.")
+                return
         try:
             report = reconcile(apply=options["apply"])
         except GrafanaError as exc:

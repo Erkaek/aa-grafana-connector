@@ -92,6 +92,9 @@
     const result = [];
     let folder = false;
     const service = get('service');
+    const status = get('auth-label');
+    if (!status.dataset.original) status.dataset.original = status.textContent;
+    status.textContent = service.value ? service.dataset[service.value] : status.dataset.original;
     if (service.value) result.push('{{ signin|escapejs }} → ' + service.selectedOptions[0].textContent);
     for (const field of choices) {
       const row = field.closest('[data-entry]');

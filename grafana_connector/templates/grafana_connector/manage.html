@@ -1,26 +1,23 @@
-{% extends "allianceauth/base-bs5.html" %}
+{% extends "grafana_connector/admin_base.html" %}
 {% load i18n %}
-{% block page_title %}{% translate "Manage Grafana access" %}{% endblock %}
-{% block header_nav_brand %}Grafana{% endblock %}
-{% block extra_css %}{{ block.super }}{% include "grafana_connector/style.html" %}{% endblock %}
-{% block content %}
-<div class="gc" id="gc" data-subjects="{% url 'grafana_connector:subjects' %}" data-inspect="{% url 'grafana_connector:inspect' %}" data-selected="{{ subject_key }}">
+{% block console %}
+<div class="gc" id="gc" data-subjects="{% url 'admin:grafana_connector_subjects' %}" data-inspect="{% url 'admin:grafana_connector_inspect' %}" data-selected="{{ subject_key }}">
   <header class="gc-top mb-3">
     <div class="d-flex align-items-center gap-3">
       <span class="gc-icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
       <div><h1>{% translate "Grafana access" %}</h1>
         <div class="gc-caption mt-1">
-          {% if sync %}<span class="gc-status {% if sync.errors %}bg-danger{% else %}bg-success{% endif %}"></span>{% translate "Last sync" %} {{ sync.at|date:"d/m/Y H:i" }} UTC{% if sync.errors %} · {% translate "Check the service log" %}{% endif %}{% if sync.pending %} · {{ sync.pending }} {% translate "pending" %}{% endif %}
+          {% if offline %}{% translate "Server disconnected" %}{% elif sync %}<span class="gc-status {% if sync.errors %}bg-danger{% else %}bg-success{% endif %}"></span>{% translate "Last sync" %} {{ sync.at|date:"d/m/Y H:i" }} UTC{% if sync.errors %} · {% translate "Check the service log" %}{% endif %}{% if sync.pending %} · {{ sync.pending }} {% translate "pending" %}{% endif %}
           {% else %}{% translate "No sync recorded yet" %}{% endif %}
         </div>
       </div>
     </div>
     <div class="gc-controls">
-      <a href="{% url 'grafana_connector:home' %}" class="btn btn-sm btn-outline-secondary">{% translate "My dashboards" %}</a>
-      <a href="{% url 'grafana_connector:manage' %}{% if subject_key %}?subject={{ subject_key|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrows-rotate me-1"></i>{% translate "Refresh catalog" %}</a>
-      <form method="post" action="{% url 'grafana_connector:synchronize' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">{% if writes %}{% translate "Sync now" %}{% else %}{% translate "Preview sync" %}{% endif %}</button></form>
+      {% if not offline %}<a href="{% url 'admin:grafana_connector_manage' %}{% if subject_key %}?subject={{ subject_key|urlencode }}{% endif %}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-arrows-rotate me-1"></i>{% translate "Refresh catalog" %}</a>
+      <form method="post" action="{% url 'admin:grafana_connector_synchronize' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">{% if writes %}{% translate "Sync now" %}{% else %}{% translate "Preview sync" %}{% endif %}</button></form>{% endif %}
     </div>
   </header>
+  {% if offline %}{% include "grafana_connector/offline.html" %}{% else %}
   {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
   {% if not enabled or not writes %}<div class="alert alert-warning">{% translate "Login or remote updates are disabled in server settings." %}</div>{% endif %}
   <div class="gc-main">
@@ -34,13 +31,11 @@
       <div id="gc-people" class="gc-people" aria-live="polite"></div>
       <button type="button" class="btn btn-link btn-sm mt-1" id="gc-hint" hidden>{% translate "Show more results" %}</button>
       <hr>
-      <a class="d-block gc-name small" href="{% url 'grafana_connector:manage' %}"><i class="fa-solid fa-layer-group me-2"></i>{% translate "All assignments" %}</a>
-      {% if perms.grafana_connector.view_profile %}<a class="gc-caption d-block mt-2" href="{% url 'admin:grafana_connector_profile_changelist' %}">{% translate "Advanced profiles" %} ↗</a>{% endif %}
-      {% if perms.grafana_connector.view_account %}<a class="gc-caption d-block mt-1" href="{% url 'admin:grafana_connector_account_changelist' %}">{% translate "Service connections" %} ↗</a>{% endif %}
+      <a class="d-block gc-name small" href="{% url 'admin:grafana_connector_manage' %}"><i class="fa-solid fa-layer-group me-2"></i>{% translate "All assignments" %}</a>
       <noscript><div class="alert alert-warning">{% translate "Enable JavaScript to search and edit assignments." %}</div></noscript>
     </aside>
     <div>
-      <form method="post" id="gc-form" class="gc-card" action="{% url 'grafana_connector:manage' %}">
+      <form method="post" id="gc-form" class="gc-card" action="{% url 'admin:grafana_connector_manage' %}">
         {% csrf_token %}
         <input type="hidden" name="subject" value="{{ subject_key }}"><input type="hidden" name="stamp" value="{{ stamp }}">
         <div class="p-3">
@@ -52,8 +47,8 @@
           {% elif subject %}
               <div class="gc-top mt-3">
                 <div><h3>{% translate "Grafana sign-in" %}</h3>
-                <div class="gc-caption">{% if service %}{% translate "Direct permission enabled" %}{% elif service_sources %}{% translate "Inherited from" %} {% for src in service_sources %}{{ src.1 }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "Missing. Sign-in is required to open dashboards." %}{% endif %}</div></div>
-                <select id="gc-service" class="form-select form-select-sm w-auto" name="service" aria-label="{% translate 'Grafana sign-in' %}">
+                <div class="gc-caption" id="gc-auth-label">{% if service %}{% translate "Direct permission enabled" %}{% elif service_sources %}{% translate "Inherited from" %} {% for src in service_sources %}{{ src.1 }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% translate "Missing. Sign-in is required to open dashboards." %}{% endif %}</div></div>
+                <select data-on="{% translate 'Sign-in will be enabled after saving.' %}" data-off="{% translate 'The direct sign-in permission will be removed.' %}" id="gc-service" class="form-select form-select-sm w-auto" name="service" aria-label="{% translate 'Grafana sign-in' %}">
                   <option value="">{% translate "Keep current setting" %}</option>
                   {% if not service %}<option value="on">{% translate "Allow sign-in" %}</option>{% else %}<option value="off">{% translate "Remove direct sign-in" %}</option>{% endif %}
                 </select>
@@ -86,7 +81,7 @@
           <div>
             {% if item.path %}<div class="gc-caption">{{ item.path }}</div>{% endif %}
             <a class="gc-name" href="{{ item.url }}" target="_blank" rel="noopener noreferrer"><i class="fa-solid {% if item.kind == 'folder' %}fa-folder{% else %}fa-chart-column{% endif %} me-1" style="color:var(--gc-orange)"></i>{{ item.title }}</a>
-            <div><button type="button" class="gc-source" data-info>{{ item.uid }} · {% translate "Access details" %}</button></div>
+            <div><button type="button" class="gc-source" data-info>{% translate "Access details" %} →</button>{% if reader and item.kind == 'dashboard' and can_setup %} · <a class="gc-source" href="{% url 'admin:grafana_connector_review' %}?uid={{ item.uid|urlencode }}">{% translate "Sources" %}{% if item.read_count %} ({{ item.read_count }}){% endif %}</a>{% endif %}</div>
           </div>
           <div class="gc-grants">
           {% for row in item.owners %}
@@ -128,6 +123,7 @@
       <button class="btn btn-sm btn-primary" id="gc-apply" hidden type="button">{% translate "Save changes" %}</button>
     </div>
   </dialog>
+  {% endif %}
 </div>
 {% endblock %}
-{% block extra_javascript %}{{ block.super }}{% include "grafana_connector/controls.html" %}{% endblock %}
+{% block extrabody %}{{ block.super }}{% if not offline %}{% include "grafana_connector/controls.html" %}{% endif %}{% endblock %}

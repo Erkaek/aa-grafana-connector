@@ -131,6 +131,7 @@ def ensure_permission(item, level):
 
 
 def catalog(api):
+    base = conf.base_url()
     entries = {item["key"]: item for item in api.resources()}
     for item in entries.values():
         parents = []
@@ -147,7 +148,7 @@ def catalog(api):
             or item["parent_title"]
         )
         url = "/d/" if item["kind"] == "dashboard" else "/dashboards/f/"
-        item["url"] = f"{conf.base_url()}{url}{item['uid']}?orgId={api.org}"
+        item["url"] = f"{base}{url}{item['uid']}?orgId={api.org}"
     return dict(
         sorted(
             entries.items(),

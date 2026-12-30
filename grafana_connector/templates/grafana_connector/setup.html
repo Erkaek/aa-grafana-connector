@@ -1,0 +1,72 @@
+{% extends "grafana_connector/admin_base.html" %}
+{% load i18n %}
+{% block console %}
+<div class="gc"><div class="gc-server">
+  <header class="gc-top mb-4">
+    <div class="d-flex align-items-center gap-3"><span class="gc-icon"><i class="fa-solid fa-server"></i></span>
+      <div><h1>{% translate "Grafana server" %}</h1>
+      <div class="gc-caption">{% translate "Alliance Auth administration" %}</div></div></div>
+    <span class="gc-chip"><span class="gc-status" style="background:{% if active %}var(--gc-ok){% else %}var(--gc-orange){% endif %}"></span>{% if active %}{% if stored.sync %}{% translate "Connected" %}{% else %}{% translate "Catalog only" %}{% endif %}{% else %}{% translate "Server disconnected" %}{% endif %}</span>
+  </header>
+  {% if error %}<div class="gc-card p-3 gc-alert mb-3" role="alert">{{ error }}</div>{% endif %}
+  <section class="gc-card p-4 mb-3">
+    <div class="gc-step mb-2">{% translate "Connection" %}</div>
+    {% if not active %}
+    <form method="post" autocomplete="off">
+      {% csrf_token %}<input type="hidden" name="revision" value="{{ stored.revision }}">
+      <h2>{% translate "Connect your Grafana server" %}</h2>
+      <p class="gc-caption mt-2">{% translate "Enter the public URL and organization ID. The service token is already stored privately on this server." %}</p>
+      <div class="gc-fields mb-3">
+        <label><span class="d-block small fw-semibold mb-1">{% translate "Grafana URL" %}</span>
+          <input required type="url" name="url" class="form-control" placeholder="https://grafana.example.org" maxlength="400" value="{{ url }}"></label>
+        <label><span class="d-block small fw-semibold mb-1">{% translate "Organization ID" %}</span>
+          <input required type="number" name="org" class="form-control" min="1" placeholder="1" value="{{ org }}"></label>
+      </div>
+      <label class="gc-checkline mb-3"><input type="checkbox" class="form-check-input" name="sync" value="yes" {% if request.POST.sync %}checked{% endif %}>
+        <span><span class="d-block small fw-semibold">{% translate "Enable member sign-in and automatic synchronization" %}</span>
+        <span class="gc-caption">{% translate "Leave unchecked for the catalog only. You can enable sync later." %}</span></span>
+      </label>
+      {% if result %}<div class="gc-note mb-3" role="status"><strong class="gc-live">{% translate "Test successful" %}</strong> · {{ result.0 }} {% translate "dashboards" %} · {{ result.1 }} {% translate "folders" %}<br>{% translate "Nothing was saved. Connect when ready." %}</div>{% endif %}
+      <div class="gc-top">
+        <button class="btn btn-outline-primary" name="action" value="check"><i class="fa-solid fa-plug me-2"></i>{% translate "Test connection" %}</button>
+        <button class="btn btn-primary" name="action" value="activate">{% translate "Connect server" %}<i class="fa-solid fa-arrow-right ms-2"></i></button>
+      </div>
+    </form>
+    {% else %}
+    <h2 class="gc-break">{{ stored.url }}</h2>
+    <p class="gc-caption mt-2">{% translate "Organization ID" %} · {{ stored.org }}</p>
+    <div class="gc-top">
+      <a class="btn btn-primary" href="{% url 'admin:grafana_connector_manage' %}">{% translate "Open catalog" %}</a>
+      {% if not stored.sync %}<form method="post">{% csrf_token %}<input type="hidden" name="revision" value="{{ stored.revision }}"><button type="submit" class="btn btn-outline-primary" name="action" value="enable">{% translate "Enable member sign-in and automatic synchronization" %}</button></form>{% endif %}
+      <details><summary class="gc-caption">{% translate "Pause connection" %}</summary>
+        <form method="post" class="mt-2">{% csrf_token %}<input type="hidden" name="revision" value="{{ stored.revision }}">
+          <p class="gc-caption">{% translate "This stops sync and deletes the reader token and approvals. Existing Grafana permissions and sessions remain. Revoke them before pausing if necessary." %}</p>
+          <button name="action" value="pause" class="btn btn-sm btn-outline-danger">{% translate "Confirm pause" %}</button>
+        </form>
+      </details>
+    </div>
+    {% endif %}
+  </section>
+  <section class="gc-card p-4" id="reader">
+    <div class="gc-step mb-2">{% translate "Data sources" %}</div>
+    <h2>{% translate "Protected reading in Alliance Auth" %}</h2>
+    <p class="gc-caption mt-2">{% translate "Members can read results of approved panel queries through Alliance Auth. Direct source access stays disabled. Dashboard and folder assignments determine who can read the results." %}</p>
+    {% if not active or not stored.sync %}<div class="gc-note">{% translate "Connect the server with synchronization enabled before setting up the reader." %}</div>
+    {% elif not reader_enabled %}<div class="gc-note">{% translate "Ask the server operator to configure a private reader key." %}</div>
+    {% else %}
+      <form method="post" autocomplete="off">{% csrf_token %}<input type="hidden" name="revision" value="{{ stored.revision }}">
+      {% if stored.reader %}
+        <div class="gc-top"><span class="gc-live">{% translate "Reader configured" %}</span>
+        <a class="btn btn-outline-primary" href="{% url 'admin:grafana_connector_review' %}">{% translate "Review dashboards" %}</a></div>
+        <details class="mt-3"><summary class="gc-caption">{% translate "Remove the reader and all approvals" %}</summary>
+        <button class="btn btn-outline-danger btn-sm mt-2" name="action" value="forget_reader">{% translate "Confirm removal" %}</button></details>
+      {% else %}
+        <label class="d-block small fw-semibold">{% translate "Separate service token with read and query permissions only" %}
+        <input type="password" maxlength="1024" name="reader" autocomplete="new-password" class="form-control mt-2" required></label>
+        <button name="action" value="reader" class="btn btn-outline-primary mt-3">{% translate "Check and save reader" %}</button>
+      {% endif %}
+      </form>
+    {% endif %}
+  </section>
+</div></div>
+{% endblock %}

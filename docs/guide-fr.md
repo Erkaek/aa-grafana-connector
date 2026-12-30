@@ -6,7 +6,25 @@ Le connecteur ajoute une carte **Grafana** dans **Services**. Les membres utilis
 
 ## Gestion directe
 
-Ouvrez **Grafana → Gérer les accès** dans le menu d’Alliance Auth. La page se trouve à `/grafana-connector/access/`. Elle est également accessible depuis l’administration des profils et des règles Grafana. Un superutilisateur disposant de l’accès à l’administration peut l’ouvrir. Pour déléguer, accordez à un membre du personnel de confiance la permission `grafana_connector.manage_access`. Cette permission permet de modifier les accès Grafana de tous les groupes et membres.
+Ouvrez **Administration → Grafana → Accès et configuration** dans Alliance Auth. Le lien direct est `/admin/grafana_connector/server/`. L’ancienne page redirige vers cette rubrique. Seuls les superutilisateurs peuvent configurer le serveur et valider les panneaux. Pour déléguer les attributions, accordez à un membre du personnel de confiance la permission `grafana_connector.manage_access`. Elle permet de modifier les accès Grafana de tous les groupes et membres.
+
+| Onglet | Utilisation |
+| --- | --- |
+| Serveur | Tester le serveur, consulter le catalogue seul ou activer la synchronisation |
+| Accès | Gérer les droits par groupe, membre, dossier ou tableau |
+| Sources | Vérifier les requêtes des panneaux avant leur première mise à disposition |
+| Comptes | Contrôler les liaisons et leur état |
+| Profils et Règles | Réutiliser des combinaisons de droits avancées |
+
+### Première connexion
+
+Avec le [mode de configuration dans l’administration](../README.md#interactive-setup), le catalogue reste déconnecté au départ. Dans **Serveur**, renseignez l’adresse publique et le numéro de l’organisation autorisée sur le serveur. Le jeton du catalogue reste privé. **Tester la connexion** affiche le nombre de tableaux et de dossiers sans enregistrer le réglage. **Connecter le serveur** ouvre le catalogue seul si vous laissez la case décochée. Vous pourrez ensuite activer la connexion des membres et la synchronisation.
+
+Mettre le serveur en pause arrête la synchronisation et retire le jeton de lecture ainsi que les validations des panneaux. Cela conserve les comptes, les attributions et les sessions Grafana. Révoquez les accès nécessaires avant la pause.
+
+### Attribuer des droits
+
+Ouvrez l’onglet **Accès**.
 
 1. Dans **Groupes** ou **Membres**, sélectionnez une cible. La recherche prend en compte le nom du compte et son personnage principal. Utilisez **Afficher la suite** pour parcourir les résultats supplémentaires.
 2. Vérifiez **Connexion à Grafana**. Choisissez **Autoriser la connexion** si nécessaire. Cette permission de base débloque également les profils déjà attribués. La valeur initiale **Ne rien changer** préserve le réglage existant.
@@ -20,7 +38,18 @@ La colonne **Autres droits** indique les accès hérités ou accordés par les p
 
 La première attribution génère un profil technique réutilisable par ressource et niveau. Les groupes et utilisateurs d’Alliance Auth restent la source des attributions. Les profils automatiques sont protégés dans l’administration avancée. Les dernières modifications sont inscrites dans le journal d’administration de Django. Les membres retrouvent les ressources attribuées dans **Grafana → Mes tableaux de bord**.
 
-### Mise à niveau depuis la version 0.1
+### Lecture protégée
+
+Si des tableaux partagent une source, donner à un membre le droit de l’interroger peut lui permettre de lire d’autres données. Le connecteur propose une consultation limitée aux résultats validés dans Alliance Auth.
+
+1. Dans **Serveur**, une fois la synchronisation activée, enregistrez le jeton d’un compte de service distinct, limité à la lecture de l’organisation et aux requêtes sur les sources nécessaires. Le jeton est chiffré. Il reste sur le serveur.
+2. Dans **Sources**, choisissez un tableau, ouvrez **Vérifier les requêtes enregistrées** et sélectionnez les panneaux. Vérifiez toutes les colonnes renvoyées, y compris les colonnes masquées et les valeurs avant transformation. Une modification de la requête, du panneau ou de la période peut nécessiter une nouvelle validation.
+3. Attribuez le tableau ou son dossier dans **Accès**. Les droits individuels et ceux des groupes déterminent automatiquement qui peut lire les résultats. Aucune permission supplémentaire sur les sources n’est attribuée aux membres.
+4. Le membre connecté ouvre **Grafana → Mes tableaux de bord → Lecture protégée**. Il choisit le panneau puis **Afficher les résultats**. Les valeurs sont présentées sous forme de chiffre ou de tableau, avec les filtres enregistrés. La lecture native dans Grafana reste soumise à ses propres autorisations.
+
+Les requêtes non prises en charge sont exclues. Les variables de liste ne sont pas recalculées. Le connecteur ne reproduit ni les graphiques ni les transformations du tableau. Pour arrêter la lecture d’un tableau, décochez tous les panneaux et enregistrez.
+
+### Mise à niveau depuis les versions 0.1 et 0.2
 
 Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
 

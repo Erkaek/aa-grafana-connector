@@ -4,9 +4,11 @@ Give Alliance Auth members a **Grafana** card in **Services**. Admins can group 
 
 [Guide en français](docs/guide-fr.md) · [Security and limitations](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## Manage access from the AA menu
+## Manage access in Alliance Auth administration
 
-Open **Grafana → Manage access** at `/grafana-connector/access/`. The page requires an active staff account with `grafana_connector.manage_access` or a staff superuser. The standard AA main-character and impersonation checks apply. The admin changelists for access profiles and grants also link to this page.
+Open **Administration → Grafana → Access and configuration** at `/admin/grafana_connector/server/`. The access page requires active staff with `grafana_connector.manage_access` or a staff superuser. The connector blocks impersonation on the console. The former management URL redirects to the console. Ordinary members keep their personal dashboard list and the Services card.
+
+**Server** and **Sources** are reserved for superusers in [interactive setup](#interactive-setup). **Access** handles assignments. **Accounts**, **Profiles** and **Rules** open the corresponding native admin screens when the operator has permission.
 
 1. Choose **Groups** or **Members**, then search for a group, username or main character.
 2. Select **Allow sign-in** if this principal should receive the service permission. This unlocks any existing profile assignments too. Leaving it unchanged is the default.
@@ -17,7 +19,32 @@ The catalog follows the configured Grafana organization and the service account'
 
 An assignment creates a reusable managed profile and AA permission per resource and level on first use. These rules are read-only in the advanced admin. Removing the last assignment keeps the permission and team for later use. The page records changes in the Django admin log and rejects stale edits. **My dashboards** shows resources assigned through AA. Manually assigned Grafana rights remain separate.
 
-### Upgrade from 0.1
+### Interactive setup
+
+This optional mode starts disconnected. Existing static configurations keep their behavior. Set up OAuth and run the migrations in [Installation](#installation) first. Then replace only the connector block using the example below. Create a separate private Fernet key once using the cryptography library and file mode 0600. Keep it outside the database. Omit the reader key to disable protected reading.
+
+```python
+GRAFANA_CONNECTOR = {
+    "CLIENT_ID": "aa-grafana",
+    "AUTO_SYNC": False,
+    "SETUP": {
+        "PUBLIC_URL": "https://grafana.example.org",
+        "ORG_ID": 1,
+        "TOKEN": Path("/etc/allianceauth/grafana.token").read_text().strip(),
+        "READER_KEY": Path("/etc/allianceauth/grafana-reader.key").read_bytes().strip(),
+    },
+}
+```
+
+Schedule `python manage.py grafana_sync --apply --if-connected` once a minute. It exits without a Grafana request while paused or in catalog-only mode. Enter the pinned public URL and organization in **Server**. **Test connection** reads the catalog without saving. **Connect server** defaults to catalog only. Enable member login and synchronization explicitly. Pausing erases the stored reader credential and approvals, while leaving existing Grafana ACLs and sessions in place.
+
+### Protected reading
+
+Use a second service token with organization read and source query permissions and no write access. Enter it under **Server**, then review the saved queries per dashboard in **Sources**. Select only results safe for every assigned reader, including raw columns hidden by Grafana. A changed request requires approval again. No user or group receives a source grant.
+
+In **My dashboards → Protected reading**, a linked member can request an approved result as a value or table with the saved filters. AA checks active grants, inherited folder rights, the linked identity, Grafana team and live permission. The browser supplies a panel ID only. This view does not change rendering or permissions inside Grafana. Read [security and limitations](SECURITY.md) before enabling it.
+
+### Upgrade from 0.1 or 0.2
 
 Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and reload the AA web and task processes. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0rc1
+
+- Move configuration, permissions, source review, accounts, profiles and rules into Alliance Auth administration.
+- Add an optional disconnected first-run flow, a read-only catalog test and a scheduler that skips paused installations.
+- Add a protected result viewer for approved Grafana panel queries with live membership checks. Member accounts receive no source grants.
+- Improve dark, light and mobile layouts, preserve existing accounts and redirect the former management page.
+
 ## 0.2.0rc1
 
 - Add a live, paginated Grafana catalog in the AA menu with direct group and member assignments.

@@ -1,13 +1,33 @@
+from allianceauth.impersonate.decorators import not_while_impersonating
 from django import forms
 from django.contrib import admin
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.shortcuts import redirect
+from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
+from . import access, conf, portal, reading, server
 from .client import Grafana, GrafanaError
-from .models import Account, Grant, Profile
+from .models import Account, Grant, Profile, Server
 
 
 class RetainedAdmin(admin.ModelAdmin):
+    change_list_template = "grafana_connector/admin_list.html"
+    change_form_template = "grafana_connector/admin_form.html"
+
+    def changelist_view(self, request, extra_context=None):
+        return super().changelist_view(
+            request, {**(extra_context or {}), "gc_configurable": bool(conf.configured_site())}
+        )
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        return super().changeform_view(
+            request,
+            object_id,
+            form_url,
+            {**(extra_context or {}), "gc_configurable": bool(conf.configured_site())},
+        )
+
     def has_delete_permission(self, request, obj=None):
         # Keep identifiers available for revocation, including after AA user deletion.
         return False
@@ -28,8 +48,6 @@ class AccountAdmin(RetainedAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(RetainedAdmin):
-    change_list_template = "grafana_connector/admin_list.html"
-
     def has_change_permission(self, request, obj=None):
         return not (obj and obj.direct_key) and super().has_change_permission(request, obj)
 
@@ -104,8 +122,6 @@ class GrantForm(forms.ModelForm):
 
 @admin.register(Grant)
 class GrantAdmin(RetainedAdmin):
-    change_list_template = "grafana_connector/admin_list.html"
-
     def has_change_permission(self, request, obj=None):
         return not (obj and obj.profile.direct_key) and super().has_change_permission(request, obj)
 
@@ -142,3 +158,45 @@ class GrantAdmin(RetainedAdmin):
 
     def resource_label(self, obj):
         return str(obj)
+
+
+@admin.register(Server)
+class ControlCenter(admin.ModelAdmin):
+    """Expose the connector's screens using the host admin's staff/CSRF checks."""
+
+    def has_view_permission(self, request, obj=None):
+        return access.manager(request.user)
+
+    def has_module_permission(self, request):
+        return self.has_view_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    has_add_permission = has_change_permission
+    has_delete_permission = has_change_permission
+
+    def get_urls(self):
+        def route(pattern, view, name):
+            return path(
+                pattern,
+                self.admin_site.admin_view(not_while_impersonating(view)),
+                name="grafana_connector_" + name,
+            )
+
+        return [
+            route("", self.start, "server_changelist"),
+            route("settings/", server.setup, "setup"),
+            route("access/", portal.manage, "manage"),
+            route("access/subjects/", portal.subjects, "subjects"),
+            route("access/inspect/", portal.inspect_resource, "inspect"),
+            route("access/sync/", portal.synchronize, "synchronize"),
+            route("data/", reading.review, "review"),
+        ]
+
+    def start(self, request):
+        if not access.manager(request.user):
+            raise PermissionDenied
+        if request.user.is_superuser and conf.offline():
+            return redirect("admin:grafana_connector_setup")
+        return redirect("admin:grafana_connector_manage")

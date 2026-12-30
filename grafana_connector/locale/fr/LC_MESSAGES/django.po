@@ -410,3 +410,279 @@ msgstr "Retirer"
 
 msgid "Close dialog"
 msgstr "Fermer"
+
+msgid "Access and configuration"
+msgstr "Accès et configuration"
+
+msgid "Settings have changed. Reload the page."
+msgstr "Les réglages ont changé. Rechargez la page."
+
+msgid "Use a separate read-only service token."
+msgstr "Utilisez un autre jeton de service, réservé à la lecture."
+
+msgid "The reader needs query access and must have no write permissions."
+msgstr ""
+"Le compte de lecture doit pouvoir interroger les sources sans disposer de "
+"droits d’écriture."
+
+msgid "The address or organization does not match the authorized server."
+msgstr ""
+"L’adresse ou le numéro d’organisation ne correspond pas au serveur autorisé."
+
+msgid "Pause the current connection before reconfiguring it."
+msgstr "Mettez la connexion en pause avant de la reconfigurer."
+
+msgid ""
+"Check the server, organization and service token. No changes were saved."
+msgstr ""
+"Vérifiez le serveur, l’organisation et le jeton de service. Aucun changement"
+" enregistré."
+
+msgid "Server settings saved."
+msgstr "Configuration du serveur enregistrée."
+
+msgid "Grafana server"
+msgstr "Serveur Grafana"
+
+msgid "Server"
+msgstr "Serveur"
+
+msgid "Server disconnected"
+msgstr "Serveur déconnecté"
+
+msgid "Connect your Grafana server"
+msgstr "Connecter votre serveur Grafana"
+
+msgid ""
+"No catalog, login or synchronization is active. Saved accounts and access "
+"rules are retained."
+msgstr ""
+"Le catalogue, la connexion des membres et la synchronisation sont en pause. "
+"Les comptes et les règles existants sont conservés."
+
+msgid "Configure server"
+msgstr "Configurer le serveur"
+
+msgid "Ask an Alliance Auth superuser to configure the server."
+msgstr "Un superutilisateur Alliance Auth doit configurer le serveur."
+
+msgid "Alliance Auth administration"
+msgstr "Administration Alliance Auth"
+
+msgid "Catalog only"
+msgstr "Catalogue seul"
+
+msgid "Connection"
+msgstr "Connexion"
+
+msgid ""
+"Enter the public URL and organization ID. The service token is already "
+"stored privately on this server."
+msgstr ""
+"Saisissez l’adresse publique de Grafana et le numéro de l’organisation. Le "
+"jeton de service est déjà enregistré sur le serveur."
+
+msgid "Grafana URL"
+msgstr "Adresse de Grafana"
+
+msgid "Organization ID"
+msgstr "N° d’organisation"
+
+msgid "Enable member sign-in and automatic synchronization"
+msgstr "Activer la connexion des membres et la synchronisation automatique"
+
+msgid ""
+"Leave unchecked to import the catalog only. Pause and reconnect to change "
+"this choice."
+msgstr ""
+"Laissez cette case vide pour consulter uniquement le catalogue. Vous pourrez"
+" modifier ce choix en mettant la connexion en pause."
+
+msgid "Test successful"
+msgstr "Test réussi"
+
+msgid "Nothing was saved. Connect when ready."
+msgstr ""
+"Aucun réglage enregistré. Vous pouvez maintenant connecter le serveur."
+
+msgid "Test connection"
+msgstr "Tester la connexion"
+
+msgid "Connect server"
+msgstr "Connecter le serveur"
+
+msgid "Open catalog"
+msgstr "Ouvrir le catalogue"
+
+msgid "Pause connection"
+msgstr "Mettre en pause"
+
+msgid ""
+"This stops sync and deletes the reader token and approvals. Existing Grafana"
+" permissions and sessions remain. Revoke them before pausing if necessary."
+msgstr ""
+"La pause arrête la synchronisation et efface le jeton de lecture ainsi que "
+"les validations des panneaux. Les droits et sessions Grafana restent actifs."
+" Révoquez-les au préalable si nécessaire."
+
+msgid "Confirm pause"
+msgstr "Confirmer la pause"
+
+msgid "Protected reading in Alliance Auth"
+msgstr "Lecture protégée dans Alliance Auth"
+
+msgid ""
+"Members can read results of approved panel queries through Alliance Auth. "
+"Direct source access stays disabled. Dashboard and folder assignments "
+"determine who can read the results."
+msgstr ""
+"Les membres consultent dans Alliance Auth les résultats des panneaux "
+"validés. Les droits sur les tableaux et les dossiers déterminent qui peut "
+"les lire, sans ouvrir l’accès direct aux sources."
+
+msgid ""
+"Connect the server with synchronization enabled before setting up the "
+"reader."
+msgstr ""
+"Pour configurer la lecture, connectez le serveur en activant la "
+"synchronisation."
+
+msgid "Ask the server operator to configure a private reader key."
+msgstr ""
+"Demandez à l’administrateur du serveur de configurer une clé de chiffrement."
+
+msgid "Reader configured"
+msgstr "Lecture configurée"
+
+msgid "Review dashboards"
+msgstr "Vérifier les tableaux"
+
+msgid "Remove the reader and all approvals"
+msgstr "Retirer le jeton de lecture et toutes les validations"
+
+msgid "Confirm removal"
+msgstr "Confirmer le retrait"
+
+msgid "Separate service token with read and query permissions only"
+msgstr "Jeton de service distinct, limité à la lecture et aux requêtes"
+
+msgid "Check and save reader"
+msgstr "Vérifier et enregistrer le jeton"
+
+msgid "Rules"
+msgstr "Règles"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid "The panel has changed. Check its queries again."
+msgstr "Le panneau a changé. Vérifiez à nouveau ses requêtes."
+
+msgid "Panel selection saved. Access follows dashboard assignments."
+msgstr ""
+"Sélection enregistrée. Les accès suivent les droits du tableau de bord."
+
+msgid "Cannot verify the latest panel definitions. Reload before saving."
+msgstr ""
+"Impossible de vérifier la version actuelle des panneaux. Rechargez la page "
+"avant d’enregistrer."
+
+msgid "Wait a few seconds before refreshing this panel."
+msgstr "Patientez quelques secondes avant de recharger ce panneau."
+
+msgid "Cannot verify access or load this panel. Try again later."
+msgstr ""
+"Vérification des droits ou chargement du panneau impossible. Réessayez plus "
+"tard."
+
+msgid "Set up the reader"
+msgstr "Configurer la lecture"
+
+msgid "A separate token keeps query permissions away from member accounts."
+msgstr ""
+"Un jeton distinct permet de lire les résultats sans donner aux membres le "
+"droit d’interroger les sources."
+
+msgid "Find a dashboard"
+msgstr "Rechercher un tableau"
+
+msgid ""
+"Approve only results that every assigned reader may see. This includes raw "
+"columns before Grafana transformations and hidden fields. Changed queries "
+"stop working until reviewed."
+msgstr ""
+"Validez uniquement les résultats que tous les lecteurs du tableau peuvent "
+"voir. Les colonnes masquées et les valeurs avant transformation sont "
+"incluses. Une requête modifiée doit être validée à nouveau."
+
+msgid "Unsupported panels excluded"
+msgstr "Panneaux incompatibles exclus"
+
+msgid "Select all supported panels"
+msgstr "Sélectionner tous les panneaux compatibles"
+
+msgid "Changed query. Reading suspended."
+msgstr "Requête modifiée. Lecture suspendue."
+
+msgid "Review saved queries"
+msgstr "Vérifier les requêtes enregistrées"
+
+msgid "No supported data query on this dashboard."
+msgstr "Ce tableau ne contient aucune requête compatible."
+
+msgid "Clear all selections to turn off protected reading for this dashboard."
+msgstr "Décochez tout pour désactiver la lecture protégée sur ce tableau."
+
+msgid "Save selection"
+msgstr "Enregistrer la sélection"
+
+msgid "Choose a dashboard"
+msgstr "Choisir un tableau"
+
+msgid ""
+"Select the panels once. New access and revocations then follow your group, "
+"member and folder assignments automatically."
+msgstr ""
+"Sélectionnez les panneaux une seule fois. La lecture suivra automatiquement "
+"les droits accordés ou retirés aux groupes et aux membres, y compris via les"
+" dossiers."
+
+msgid "Protected reading"
+msgstr "Lecture protégée"
+
+msgid "Some panels have changed and need a new review."
+msgstr "Certains panneaux ont changé et doivent être validés à nouveau."
+
+msgid "Panel"
+msgstr "Panneau"
+
+msgid "Load results"
+msgstr "Afficher les résultats"
+
+msgid "Results use the time range and filters saved on the dashboard."
+msgstr ""
+"Les résultats utilisent la période et les filtres enregistrés dans le "
+"tableau de bord."
+
+msgid "Partial results. The display limit has been reached."
+msgstr "Résultats partiels. La limite d’affichage est atteinte."
+
+msgid "Accounts"
+msgstr "Comptes"
+
+msgid "Profiles"
+msgstr "Profils"
+
+msgid "Sources"
+msgstr "Sources"
+
+msgid "Sign-in will be enabled after saving."
+msgstr "La connexion sera autorisée après enregistrement."
+
+msgid "The direct sign-in permission will be removed."
+msgstr "L’autorisation de connexion directe sera retirée."
+
+msgid "Leave unchecked for the catalog only. You can enable sync later."
+msgstr ""
+"Laissez cette case vide pour consulter le catalogue seul. Vous pourrez "
+"activer la synchronisation plus tard."

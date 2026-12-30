@@ -1,0 +1,83 @@
+{% extends "grafana_connector/admin_base.html" %}
+{% load i18n %}
+{% block console %}
+<div class="gc">
+  <header class="gc-top mb-4">
+    <div class="d-flex align-items-center gap-3">
+      <span class="gc-icon"><i class="fa-database"></i></span>
+      <div><h1>{% translate "Data sources" %}</h1>
+        <div class="gc-caption">{% translate "Protected reading in Alliance Auth" %}</div>
+      </div>
+    </div>
+    {% if ready %}<span class="gc-chip gc-live">{% translate "Reader configured" %}</span>{% endif %}
+  </header>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  {% if offline %}{% include "grafana_connector/offline.html" %}
+  {% elif not ready %}
+    <section class="gc-card p-4 gc-top">
+      <div><h2>{% translate "Set up the reader" %}</h2><p class="gc-caption mt-2">{% translate "A separate token keeps query permissions away from member accounts." %}</p></div>
+      <a class="btn btn-primary" href="{% url 'admin:grafana_connector_setup' %}#reader">{% translate "Configure server" %} →</a>
+    </section>
+  {% else %}
+    <div class="gc-main">
+      <aside class="gc-card gc-subject p-3">
+        <h2 class="mb-3">{% translate "Dashboards" %}</h2>
+        <input type="search" class="form-control mb-2" id="gc-q" placeholder="{% translate 'Find a dashboard' %}" aria-label="{% translate 'Find a dashboard' %}">
+        <div class="gc-people" style="max-height:58vh">
+        {% for b in boards %}
+          <a class="gc-person" href="?uid={{ b.uid|urlencode }}" aria-current="{% if uid == b.uid %}true{% else %}false{% endif %}">
+            <span>{% if b.path %}<span class="d-block gc-caption">{{ b.path }}</span>{% endif %}{{ b.title }}</span>
+            {% if b.approved %}<span class="gc-chip ms-auto">{{ b.approved }}</span>{% endif %}
+          </a>
+        {% endfor %}
+        </div>
+      </aside>
+      <section class="gc-card p-4">
+        {% if board %}
+        <h2>{{ board.title }}</h2>
+        <p class="gc-caption mt-2 mb-3">{% translate "Approve only results that every assigned reader may see. This includes raw columns before Grafana transformations and hidden fields. Changed queries stop working until reviewed." %}</p>
+        {% if skipped %}<p class="gc-note mb-3">{% translate "Unsupported panels excluded" %} · {{ skipped }}</p>{% endif %}
+        <form method="post">
+          {% csrf_token %}<input type="hidden" name="uid" value="{{ uid }}"><input type="hidden" name="revision" value="{{ stored.revision }}">
+          <div class="gc-top mb-3">
+            <label class="small"><input type="checkbox" class="form-check-input" id="gc-select"> {% translate "Select all supported panels" %}</label>
+            <span class="gc-caption" id="gc-selected"></span>
+          </div>
+          {% for item in panels %}
+          <div class="gc-review-row">
+            <div class="gc-top">
+              <label class="gc-checkline"><input class="form-check-input" type="checkbox" name="allow" value="{{ item.id }}" {% if item.approved %}checked{% endif %}><span>{{ item.title }}</span></label>
+              <span class="gc-chip">{{ item.source.type }}</span>
+            </div>
+            {% if item.changed %}<div class="gc-alert mt-1">{% translate "Changed query. Reading suspended." %}</div>{% endif %}
+            <input type="hidden" name="digest_{{ item.id }}" value="{{ item.digest }}">
+            <details class="mt-1"><summary>{% translate "Review saved queries" %}</summary>
+              <div class="gc-caption">{{ item.source.uid }} · {{ item.payload.from }} → {{ item.payload.to }}</div>
+              {% for q in item.payload.queries %}<pre>{% firstof q.rawSql q.expr q.csvContent %}</pre>{% endfor %}
+            </details>
+          </div>
+          {% empty %}<p class="gc-caption">{% translate "No supported data query on this dashboard." %}</p>{% endfor %}
+          <footer class="gc-top gc-footer"><span class="gc-caption">{% translate "Clear all selections to turn off protected reading for this dashboard." %}</span>
+            <button type="submit" class="btn btn-primary">{% translate "Save selection" %}</button>
+          </footer>
+        </form>
+        {% else %}
+          <h2>{% translate "Choose a dashboard" %}</h2>
+          <p class="gc-caption mt-2">{% translate "Select the panels once. New access and revocations then follow your group, member and folder assignments automatically." %}</p>
+        {% endif %}
+      </section>
+    </div>
+    <script>
+    (() => {
+      const field=document.querySelector('#gc-q'), select=document.querySelector('#gc-select');
+      field.oninput=()=>document.querySelectorAll('.gc-people a').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase().includes(field.value.trim().toLocaleLowerCase()));
+      if(!select)return;
+      const boxes=Array.from(document.querySelectorAll('input[name=allow]'));
+      function update(){const n=boxes.filter(b=>b.checked).length;select.checked=n>0&&n===boxes.length;select.indeterminate=n>0&&n<boxes.length;document.getElementById('gc-selected').textContent=n+' / '+boxes.length;}
+      select.onchange=()=>{boxes.forEach(b=>b.checked=select.checked);update();};
+      boxes.forEach(b=>b.onchange=update);update();
+    })();
+    </script>
+  {% endif %}
+</div>
+{% endblock %}

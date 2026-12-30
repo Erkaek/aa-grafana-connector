@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block extrastyle %}{{ block.super }}
+{% include "grafana_connector/console_styles.html" %}
+{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate "Home" %}</a> › <a href="{% url 'admin:app_list' 'grafana_connector' %}">Grafana</a> › {{ title }}</div>{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="gc-console">
+  {% include "grafana_connector/tabs.html" %}
+  {% block console %}{% endblock %}
+</div>
+{% include "grafana_connector/icons.html" %}
+{% endblock %}

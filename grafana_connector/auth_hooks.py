@@ -22,6 +22,8 @@ class GrafanaService(ServicesHook):
         return conf.enabled() and conf.allowed(user)
 
     def show_service_ctrl(self, user):
+        if conf.offline():
+            return False
         return (
             self.service_active_for_user(user)
             or Account.objects.filter(user=user, enabled=True).exists()
@@ -97,5 +99,5 @@ def grafana_menu():
         "fa-solid fa-chart-line",
         "grafana_connector:home",
         order=1500,
-        navactive=["grafana_connector:manage"],
+        navactive=["admin:grafana_connector_manage"],
     )

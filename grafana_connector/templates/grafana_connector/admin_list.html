@@ -1,8 +1,13 @@
 {% extends "admin/change_list.html" %}
-{% load i18n %}
-{% block object-tools-items %}
-{% if request.user.is_staff and perms.grafana_connector.manage_access %}
-<li><a href="{% url 'grafana_connector:manage' %}">{% translate "Manage Grafana access" %}</a></li>
-{% endif %}
-{{ block.super }}
+{% block extrastyle %}{{ block.super }}
+  {% include "grafana_connector/console_styles.html" %}
+{% endblock %}
+{% block pretitle %}
+  {{ block.super }}
+  {% if perms.grafana_connector.manage_access %}
+  <div class="gc-console">
+    {% include "grafana_connector/tabs.html" with can_setup=gc_configurable %}
+  </div>
+  {% include "grafana_connector/icons.html" %}
+  {% endif %}
 {% endblock %}

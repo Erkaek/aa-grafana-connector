@@ -55,7 +55,7 @@ class PortalTests(PilotTestCase):
         self.group.user_set.add(self.user)
         self.group_key = f"group:{self.group.pk}"
         self.user_key = f"user:{self.user.pk}"
-        self.url = reverse("grafana_connector:manage")
+        self.url = reverse("admin:grafana_connector_manage")
         self.api = patch("grafana_connector.portal.Grafana", autospec=True)
         self.remote = self.api.start().return_value
         self.addCleanup(self.api.stop)
@@ -82,16 +82,16 @@ class PortalTests(PilotTestCase):
         self.assertFalse(Grant.objects.exists())
         self.remote.create_team.assert_not_called()
         self.assertContains(
-            self.client.get(reverse("grafana_connector:subjects"), {"q": "indu"}), "Industry"
+            self.client.get(reverse("admin:grafana_connector_subjects"), {"q": "indu"}), "Industry"
         )
         people = self.client.get(
-            reverse("grafana_connector:subjects"), {"kind": "user", "q": "Pilot"}
+            reverse("admin:grafana_connector_subjects"), {"kind": "user", "q": "Pilot"}
         ).json()["items"]
         self.assertEqual([x["key"] for x in people], [self.user_key])
 
     def test_subject_pagination_and_search(self):
         Group.objects.bulk_create([Group(name=f"Demo {n:03}") for n in range(75)])
-        url = reverse("grafana_connector:subjects")
+        url = reverse("admin:grafana_connector_subjects")
         first = self.client.get(url, {"q": "Demo"}).json()
         last = self.client.get(url, {"q": "Demo", "offset": 60}).json()
         self.assertTrue(first["more"])
@@ -149,23 +149,25 @@ class PortalTests(PilotTestCase):
         self.assertFalse(self.user.user_permissions.exists())
 
     def test_privilege_and_csrf_guards(self):
+        self.user.is_staff = True
+        self.user.save()
         self.client.force_login(self.user)
         for endpoint in ("manage", "subjects", "inspect"):
             self.assertEqual(
-                self.client.get(reverse("grafana_connector:" + endpoint)).status_code, 403
+                self.client.get(reverse("admin:grafana_connector_" + endpoint)).status_code, 403
             )
         self.assertEqual(
-            self.client.post(reverse("grafana_connector:synchronize")).status_code, 403
+            self.client.post(reverse("admin:grafana_connector_synchronize")).status_code, 403
         )
-        self.user.is_staff = True
-        self.user.save()
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.user.user_permissions.add(Permission.objects.get(codename="manage_access"))
         self.assertEqual(self.client.get(self.url).status_code, 200)
         secure = Client(enforce_csrf_checks=True)
         secure.force_login(self.admin)
         self.assertEqual(secure.post(self.url, {}).status_code, 403)
-        self.assertEqual(self.client.get(reverse("grafana_connector:synchronize")).status_code, 405)
+        self.assertEqual(
+            self.client.get(reverse("admin:grafana_connector_synchronize")).status_code, 405
+        )
 
     def test_regular_profile_and_state_are_preserved(self):
         Grant.objects.create(profile=self.profile, uid="a", kind="dashboard", level="View")
@@ -207,7 +209,9 @@ class PortalTests(PilotTestCase):
                 }
             },
         ]
-        result = self.client.get(reverse("grafana_connector:inspect"), {"resource": "dashboard:a"})
+        result = self.client.get(
+            reverse("admin:grafana_connector_inspect"), {"resource": "dashboard:a"}
+        )
         self.assertContains(result, "mysql")
         self.assertNotContains(result, "private")
         self.remote.resources.side_effect = GrafanaError("offline")

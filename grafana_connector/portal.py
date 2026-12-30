@@ -1,7 +1,7 @@
 from functools import wraps
 from urllib.parse import urlencode
 
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
@@ -44,6 +44,8 @@ def subjects(request):
 
 
 def live_catalog():
+    if conf.offline():
+        return {}, None
     try:
         return access.catalog(Grafana()), None
     except (GrafanaError, ImproperlyConfigured, ValidationError, KeyError, TypeError):
@@ -62,11 +64,19 @@ def home(request):
     entries, error = live_catalog()
     access.summarize(entries, request.user)
     visible = [row for row in entries.values() if row["effective"]]
+    site = conf.current_server()
+    for item in visible:
+        item["protected"] = bool(
+            site and site.reader and item["kind"] == "dashboard" and item["uid"] in site.approvals
+        )
     return render(
         request,
         "grafana_connector/home.html",
         {
             "manager": manager,
+            "offline": conf.offline(),
+            "can_setup": bool(conf.configured_site() and request.user.is_superuser),
+            "reader": bool(site and site.reader),
             "entries": visible,
             "error": error,
             "account": Account.objects.filter(user=request.user, enabled=True).first(),
@@ -113,15 +123,27 @@ def manage(request):
                 )
             else:
                 messages.info(request, _("No changes to save."))
-        return redirect(reverse("grafana_connector:manage") + "?" + urlencode({"subject": key}))
+        return redirect(
+            reverse("admin:grafana_connector_manage") + "?" + urlencode({"subject": key})
+        )
     info = access.summarize(entries, subject)
+    site = conf.current_server()
+    if site and site.reader and request.user.is_superuser:
+        for item in entries.values():
+            item["read_count"] = len(site.approvals.get(item["uid"], {}))
     profile_count = sum(bool(item["owners"]) for item in entries.values())
     boards = sum(r["kind"] == "dashboard" for r in entries.values())
     return render(
         request,
         "grafana_connector/manage.html",
         {
+            **admin.site.each_context(request),
+            "tab": "manage",
+            "title": _("Manage Grafana access"),
             "entries": list(entries.values()),
+            "offline": conf.offline(),
+            "can_setup": bool(conf.configured_site() and request.user.is_superuser),
+            "reader": bool(site and site.reader),
             "error": error,
             "boards": boards,
             "folders": len(entries) - boards,
@@ -131,7 +153,7 @@ def manage(request):
             "group": key.startswith("group:") or not key,
             "subject": subject,
             "stamp": access.issue(request.user, key, subject, entries) if subject else "",
-            "sync": cache.get(STATUS_KEY),
+            "sync": cache.get(STATUS_KEY) if conf.enabled() else None,
             "writes": conf.option("APPLY") is True,
             "enabled": conf.enabled(),
             "log": access.history(),
@@ -143,6 +165,8 @@ def manage(request):
 @managers_only
 @require_POST
 def synchronize(request):
+    if conf.offline():
+        raise PermissionDenied
     try:
         result = reconcile(apply=conf.option("APPLY") is True)
     except (GrafanaError, ImproperlyConfigured):
@@ -156,7 +180,7 @@ def synchronize(request):
             messages.success(request, _("Synchronization completed."))
         else:
             messages.info(request, _("Preview only. Grafana writes are disabled."))
-    return redirect("grafana_connector:manage")
+    return redirect("admin:grafana_connector_manage")
 
 
 @managers_only

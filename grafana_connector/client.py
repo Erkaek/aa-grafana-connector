@@ -1,5 +1,6 @@
 """Small, deliberately restricted client for one Grafana organization."""
 
+import json
 import re
 
 import requests
@@ -15,17 +16,41 @@ class GrafanaError(Exception):
 
 
 class Grafana:
-    def __init__(self):
-        self.base = conf.base_url(api=True) + "/api/"
-        self.org = conf.option("ORG_ID", 1)
-        if not conf.option("TOKEN"):
+    def __init__(self, *, site=None, token=None):
+        if site is None:
+            self.base = conf.base_url(api=True) + "/api/"
+            self.org = conf.option("ORG_ID", 1)
+            token = conf.option("TOKEN") if token is None else token
+        else:
+            self.base = conf.validate_url(site.get("API_URL") or site["PUBLIC_URL"]) + "/api/"
+            self.org = site["ORG_ID"]
+            token = site.get("TOKEN") if token is None else token
+        if not token:
             raise ImproperlyConfigured("Set a Grafana service account token.")
         self.session = requests.Session()
         self.session.trust_env = False
-        self.session.headers.update({"Authorization": "Bearer " + conf.option("TOKEN")})
+        self.session.headers.update({"Authorization": "Bearer " + token})
 
     def request(self, method, path, **kwargs):
         try:
+            if path == "ds/query":
+                # Bound the decoded response before materializing frames in an AA worker.
+                with self.session.request(
+                    method,
+                    self.base + path,
+                    timeout=(3, 10),
+                    allow_redirects=False,
+                    stream=True,
+                    **kwargs,
+                ) as response:
+                    if response.status_code != 200:
+                        raise GrafanaError("Panel query unavailable")
+                    data = bytearray()
+                    for chunk in response.iter_content(65536):
+                        data.extend(chunk)
+                        if len(data) > 8 * 1024 * 1024:
+                            raise GrafanaError("Panel response too large")
+                    return json.loads(data)
             response = self.session.request(
                 method, self.base + path, timeout=(3, 10), allow_redirects=False, **kwargs
             )

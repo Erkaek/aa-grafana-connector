@@ -115,3 +115,22 @@ class Grant(models.Model):
 
     def __str__(self):
         return f"{self.profile} · {self.get_kind_display()} · {self.uid}"
+
+
+class Server(models.Model):
+    """Single optional site switch. Secrets and allowed endpoints stay in local settings."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    url = models.URLField(max_length=400)
+    org = models.PositiveIntegerField()
+    active = models.BooleanField(default=False)
+    sync = models.BooleanField(default=False)
+    reader = models.TextField(blank=True, editable=False)
+    # Query fingerprints only. No dashboard copy, user list or member-level ACL.
+    approvals = models.JSONField(default=dict, editable=False)
+    revision = models.UUIDField(default=uuid.uuid4, editable=False)
+
+    class Meta:
+        default_permissions = ()
+        verbose_name_plural = _("Access and configuration")
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="gc_one_server")]

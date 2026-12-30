@@ -1,0 +1,31 @@
+<script>
+(() => {
+  const paths = {
+    server:'M3 4h18v6H3z M3 14h18v6H3z M6 7h1 M6 17h1',
+    sliders:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8M7 4h4v4H7zM13 10h4v4h-4zM9 16h4v4H9z',
+    database:'M3 6a9 3 0 0 0 18 0 9 3 0 0 0-18 0v12a9 3 0 0 0 18 0V6M3 12a9 3 0 0 0 18 0',
+    users:'M3 20v-2a6 5 0 0 1 12 0v2M5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M16 4q6 3 0 7M17 14q4 1 4 6',
+    user:'M4 21q0-8 8-8t8 8M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+    folder:'M2 5h8l2 3h10v12H2z',
+    'chart-column':'M3 3v18h18M8 17V9m5 8V5m5 12v-6',
+    'arrow-right':'M4 12h16m-7-7 7 7-7 7',
+    'arrows-rotate':'M20 5v6h-6M4 19v-6h6M20 11a8 8 0 0 0-15-3M4 13a8 8 0 0 0 15 3',
+    'circle-info':'M12 12v5m0-10v.5M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0',
+    'layer-group':'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+    plug:'M8 3v5m8-5v5M5 8h14v4a7 7 0 0 1-14 0zM12 19v3'
+  };
+  function renderIcons(el) {
+    for(const i of el.querySelectorAll('i:empty')){
+      const key=Object.keys(paths).find(k=>i.classList.contains('fa-'+k));
+      if(!key) continue;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[key]);
+      svg.append(path);i.append(svg);
+    }
+  }
+  renderIcons(document.querySelector('.gc-console'));
+  const people = document.getElementById('gc-people');
+  if(people) new MutationObserver(()=>renderIcons(people)).observe(people,{childList:true});
+})();
+</script>

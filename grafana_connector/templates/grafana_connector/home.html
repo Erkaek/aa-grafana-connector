@@ -9,13 +9,14 @@
     <div class="d-flex align-items-center gap-3">
       <span class="gc-icon"><i class="fa-solid fa-chart-line"></i></span>
       <div><h1>{% translate "My dashboards" %}</h1>
-      <div class="gc-caption">Grafana · {% if account.grafana_id %}{% translate "Connected" %}{% elif account %}{% translate "Waiting for first login and sync" %}{% else %}{% translate "Not connected" %}{% endif %}</div></div>
+      <div class="gc-caption">Grafana · {% if offline %}{% translate "Server disconnected" %}{% elif account.grafana_id %}{% translate "Connected" %}{% elif account %}{% translate "Waiting for first login and sync" %}{% else %}{% translate "Not connected" %}{% endif %}</div></div>
     </div>
     <div class="gc-controls">
-      {% if manager %}<a class="btn btn-outline-secondary" href="{% url 'grafana_connector:manage' %}"><i class="fa-solid fa-sliders me-2"></i>{% translate "Manage access" %}</a>{% endif %}
+      {% if manager %}<a class="btn btn-outline-secondary" href="{% url 'admin:grafana_connector_server_changelist' %}"><i class="fa-solid fa-sliders me-2"></i>{% translate "Manage access" %}</a>{% endif %}
       {% if available %}<form action="{% url 'grafana_connector:connect' %}" method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">{% if account %}{% translate "Open Grafana" %}{% else %}{% translate "Connect" %}{% endif %} <i class="fa-solid fa-arrow-up-right-from-square ms-2"></i></button></form>{% endif %}
     </div>
   </header>
+  {% if offline %}{% include "grafana_connector/offline.html" %}{% else %}
   {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
   {% if not account and available %}<p class="gc-caption">{% translate "Connect once through Alliance Auth, then wait for the next sync before opening a dashboard." %}</p>{% endif %}
   <div class="gc-tiles">
@@ -25,11 +26,13 @@
         <span class="gc-chip">{% if item.effective == 'Edit' %}{% translate "Can edit" %}{% elif item.effective %}{% translate "Read only" %}{% else %}{% translate "AA superuser" %}{% endif %}</span></div>
       <h2>{{ item.title }}</h2><div class="gc-caption">{{ item.path }}</div>
       {% for row in item.owners %}<div class="gc-caption">{{ row.name }}{% if row.profile %} · {{ row.profile }}{% endif %}{% if row.via %} · {{ row.via }}{% endif %}</div>{% endfor %}
-      {% if account.grafana_id %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="mt-auto">{% translate "Open" %} ↗</a>{% endif %}
+      {% if account.grafana_id and item.protected %}<a class="btn btn-sm btn-primary mt-auto" href="{% url 'grafana_connector:results' item.uid %}"><i class="fa-solid fa-lock me-1"></i>{% translate "Protected reading" %}</a>{% endif %}
+      {% if account.grafana_id %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="mt-auto">{% translate "Open Grafana" %} ↗</a>{% endif %}
     </article>
   {% empty %}{% if not error %}<div class="gc-card p-4">{% translate "No dashboard has been assigned to you in Alliance Auth." %}</div>{% endif %}
   {% endfor %}
   </div>
   <a class="d-inline-block mt-4" href="{% url 'services:services' %}">{% translate "Manage my connection in Services" %}</a>
+  {% endif %}
 </div>
 {% endblock %}
