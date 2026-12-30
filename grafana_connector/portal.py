@@ -13,7 +13,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import access, conf
+from . import access, conf, preview
 from .client import Grafana, GrafanaError
 from .models import Account
 from .sync import STATUS_KEY, reconcile
@@ -63,7 +63,11 @@ def home(request):
         raise PermissionDenied
     entries, error = live_catalog()
     access.summarize(entries, request.user)
-    visible = [row for row in entries.values() if row["effective"]]
+    visible = (
+        [row for row in entries.values() if row["effective"]]
+        if conf.enabled() and conf.allowed(request.user)
+        else []
+    )
     return render(
         request,
         "grafana_connector/home.html",
@@ -79,6 +83,47 @@ def home(request):
     )
 
 
+def selection_fields(data):
+    if (
+        len(data.getlist("subject")) != 1
+        or len(data.getlist("service")) > 1
+        or data.get("service", "") not in ("", "on", "off")
+    ):
+        raise PermissionDenied
+    changes = {}
+    for name in data:
+        if name.startswith("grant_"):
+            if len(data.getlist(name)) != 1:
+                raise PermissionDenied
+            changes[name[6:]] = data[name]
+    return (
+        data.get("subject", ""),
+        changes,
+        {"on": True, "off": False, "": None}[data.get("service", "")],
+        data.get("stamp", ""),
+    )
+
+
+@managers_only
+@require_POST
+def preview_assignment(request):
+    entries, error = live_catalog()
+    if not entries or error:
+        raise PermissionDenied
+    key, changes, service, stamp = selection_fields(request.POST)
+    try:
+        subject = access.validate(request.user, key, entries, changes, service, stamp)
+        plan = preview.selection(key, subject, entries, changes, service)
+    except ValidationError as exc:
+        return JsonResponse({"error": exc.messages[0]}, status=409)
+    return JsonResponse(
+        {
+            "members": plan["members"],
+            "confirmation": preview.signed(request.user, "selection", plan),
+        }
+    )
+
+
 @managers_only
 @require_http_methods(["GET", "POST"])
 def manage(request):
@@ -90,21 +135,9 @@ def manage(request):
         if not subject or not key or not entries or error:
             raise PermissionDenied
         try:
-            if len(data.getlist("subject")) != 1 or data.get("service", "") not in (
-                "",
-                "on",
-                "off",
-            ):
-                raise PermissionDenied
-            changes = {}
-            for name in data:
-                if name.startswith("grant_"):
-                    if len(data.getlist(name)) != 1:
-                        raise PermissionDenied
-                    changes[name[6:]] = data[name]
-            service = {"on": True, "off": False, "": None}[data.get("service", "")]
+            key, changes, service, stamp = selection_fields(data)
             count = access.assign(
-                request.user, key, entries, changes, service, data.get("stamp", "")
+                request.user, key, entries, changes, service, stamp, data.get("confirmation", "")
             )
         except ValidationError as exc:
             messages.error(request, exc.messages[0])
@@ -122,9 +155,6 @@ def manage(request):
         )
     info = access.summarize(entries, subject)
     site = conf.current_server()
-    if site and site.reader and request.user.is_superuser:
-        for item in entries.values():
-            item["read_count"] = len(site.approvals.get(item["uid"], {}))
     profile_count = sum(bool(item["owners"]) for item in entries.values())
     boards = sum(r["kind"] == "dashboard" for r in entries.values())
     return render(
@@ -137,7 +167,7 @@ def manage(request):
             "entries": list(entries.values()),
             "offline": conf.offline(),
             "can_setup": bool(conf.configured_site() and request.user.is_superuser),
-            "reader": bool(site and site.reader),
+            "reader": bool(site),
             "error": error,
             "boards": boards,
             "folders": len(entries) - boards,
@@ -161,19 +191,39 @@ def manage(request):
 def synchronize(request):
     if conf.offline():
         raise PermissionDenied
+    writes = conf.option("APPLY") is True
+    apply = "confirmation" in request.POST
+    if apply and not writes:
+        raise PermissionDenied
     try:
-        result = reconcile(apply=conf.option("APPLY") is True)
-    except (GrafanaError, ImproperlyConfigured):
+        result = reconcile(
+            apply=apply, preview_for=request.user, confirmation=request.POST.get("confirmation", "")
+        )
+    except ValidationError as exc:
+        messages.error(request, exc.messages[0])
+    except (GrafanaError, ImproperlyConfigured, ValueError, KeyError, TypeError):
         messages.error(
             request, _("Synchronization unavailable or already running. Check the service log.")
         )
     else:
+        if not apply:
+            return render(
+                request,
+                "grafana_connector/sync.html",
+                {
+                    **admin.site.each_context(request),
+                    "title": _("Preview sync"),
+                    "tab": "sync",
+                    "can_setup": bool(conf.configured_site()),
+                    "report": result,
+                    "writes": writes,
+                    "confirmation": preview.signed(request.user, "sync", result.snapshot),
+                },
+            )
         if result.errors:
             messages.error(request, _("Synchronization incomplete. Check the service log."))
-        elif conf.option("APPLY") is True:
-            messages.success(request, _("Synchronization completed."))
         else:
-            messages.info(request, _("Preview only. Grafana writes are disabled."))
+            messages.success(request, _("Synchronization completed."))
     return redirect("admin:grafana_connector_manage")
 
 

@@ -70,6 +70,9 @@ class PortalTests(PilotTestCase):
     def assign(self, key, changes, service="", stamp=None):
         data = {"subject": key, "stamp": stamp or self.snapshot(key), "service": service}
         data.update({"grant_" + k: v for k, v in changes.items()})
+        preview = self.client.post(reverse("admin:grafana_connector_preview"), data)
+        if preview.status_code == 200:
+            data["confirmation"] = preview.json()["confirmation"]
         return self.client.post(self.url, data, follow=True)
 
     def test_listing_does_not_create_grants_or_teams(self):

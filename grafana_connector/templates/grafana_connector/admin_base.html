@@ -3,7 +3,7 @@
 {% block extrastyle %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
-  {% if not offline and tab == "manage" or ready and tab == "review" %}<link rel="stylesheet" href="{% static 'grafana_connector/catalog.css' %}">{% endif %}
+  {% if not offline and tab == "manage" or not offline and tab == "review" %}<link rel="stylesheet" href="{% static 'grafana_connector/catalog.css' %}">{% endif %}
 {% endblock %}
 {% block breadcrumbs %}
   <div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate "Home" %}</a> &rsaquo; <a href="{% url 'admin:app_list' 'grafana_connector' %}">Grafana</a> &rsaquo; {{ title }}</div>

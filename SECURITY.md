@@ -17,6 +17,12 @@ The integration was exercised with these actions on Grafana 13.3.1. Scope dashbo
 
 Grafana editions without custom RBAC may require an organization administrator token for these operations. Such a token has substantially broader powers than the code uses. Consider an isolated organization or a restricted API gateway. Never configure a permanent server administrator credential. For manual deletion only, a superuser supplies server administrator credentials once over HTTPS. Disable form-body logging, tracing and debug pages. The connector sends them only to the pinned API without redirects. The connector uses the targeted team permission endpoint. A missing endpoint or an unexpected team name is an error. It never falls back to replacing an entire permissions list.
 
+## Access diagnostics
+
+The optional per-member [Grafana permissions API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/access_control/) requires the appropriate license and `users.permissions:read` for the selected user. Extra team checks require reading the relevant team memberships. Missing visibility must be treated as an incomplete audit. A verified panel session can supply a dated fallback using its own current-user permissions endpoint. Configure a shared private Django cache for the web and reader processes. Only source actions and scopes are retained for up to five minutes, keyed to the server revision and bound identity. These observations are never used to authorize a request. Queries accepted directly by Grafana do not pass through the fallback.
+
+AA superusers require explicit service and profile permissions. Review all current grants before enabling scheduled reconciliation on upgrade. The manual preview covers managed teams. A separate admin action, scheduler run or remote ACL edit can still change access. The assignment preview applies to the connector's Access page. Native AA group, state and profile editors keep their existing behavior.
+
 ## Trust boundaries
 
 - Keep local logins available. Do not share a Generic OAuth provider that is already in use. Leave `oauth_allow_insecure_email_lookup` off and reserve the `aa-` namespace and `grafana.invalid` addresses.

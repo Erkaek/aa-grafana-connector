@@ -39,22 +39,25 @@ def session_user(request, site):
         if response.status_code != 200:
             raise PermissionDenied
         identity = response.json()
-    if (
-        identity.get("orgId") != site.org
-        or identity.get("isGrafanaAdmin") is not False
-        or identity.get("isDisabled") is not False
-        or not identity.get("isExternallySynced")
-        or identity.get("authLabels") != ["Generic OAuth"]
-        or type(identity.get("id")) is not int
-    ):
-        raise PermissionDenied
-    account = (
-        Account.objects.select_related("user__profile")
-        .filter(enabled=True, grafana_id=identity["id"], user__is_active=True)
-        .first()
-    )
-    if not account or account.login != identity["login"] or account.email != identity["email"]:
-        raise PermissionDenied
+        if (
+            identity.get("orgId") != site.org
+            or identity.get("isGrafanaAdmin") is not False
+            or identity.get("isDisabled") is not False
+            or not identity.get("isExternallySynced")
+            or identity.get("authLabels") != ["Generic OAuth"]
+            or type(identity.get("id")) is not int
+        ):
+            raise PermissionDenied
+        account = (
+            Account.objects.select_related("user__profile")
+            .filter(enabled=True, grafana_id=identity["id"], user__is_active=True)
+            .first()
+        )
+        if not account or account.login != identity["login"] or account.email != identity["email"]:
+            raise PermissionDenied
+        from .audit import observe
+
+        observe(client, site, account)
     return account.user
 
 
@@ -64,7 +67,6 @@ def check_targets(body, payload):
     if not isinstance(queries, list) or len(queries) != len(payload["queries"]):
         raise PermissionDenied
     by_ref = {q["refId"]: q for q in queries}
-    time_sensitive = False
     for target in payload["queries"]:
         query = by_ref.get(target["refId"])
         if not query or query.get("datasource") != target["datasource"]:
@@ -72,13 +74,11 @@ def check_targets(body, payload):
         for key in ("rawSql", "expr", "scenarioId", "csvContent"):
             if query.get(key) != target.get(key):
                 raise PermissionDenied
-        time_sensitive |= "expr" in target or "$__" in target.get("rawSql", "")
-    if time_sensitive:
-        # Never silently plot an approved period under another time picker selection.
-        period = re.fullmatch(r"now-(\d{1,5})([smhdw])", payload["from"])
-        if not period or payload["to"] != "now":
-            raise PermissionDenied
-        seconds = int(period[1]) * {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}[period[2]]
+    try:
+        seconds = panels.period_seconds(payload)
+    except panels.Unsupported:
+        raise PermissionDenied from None
+    if seconds is not None:
         start, end = int(body["from"]), int(body["to"])
         if abs(end - time.time() * 1000) > 120000 or abs(end - start - seconds * 1000) > 1000:
             raise PermissionDenied

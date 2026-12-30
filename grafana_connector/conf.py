@@ -85,9 +85,6 @@ def client_id():
 
 
 def allowed(user):
-    return bool(
-        user
-        and user.is_active
-        and getattr(getattr(user, "profile", None), "main_character_id", None)
-        and user.has_perm(ACCESS)
-    )
+    from . import rights
+
+    return rights.eligible(user) and rights.service_id() in rights.for_user(user)

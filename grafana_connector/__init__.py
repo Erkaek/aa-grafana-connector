@@ -1,2 +1,2 @@
-__version__ = "0.4.0rc3"
+__version__ = "0.5.0rc1"
 __title__ = "AA Grafana Connector"

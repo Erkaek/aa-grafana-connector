@@ -13,11 +13,20 @@ Open **Administration → Grafana → Access and configuration** at `/admin/graf
 1. Choose **Groups** or **Members**, then search for a group, username or main character.
 2. Select **Allow sign-in** if this principal should receive the service permission. This unlocks any existing profile assignments too. Leaving it unchanged is the default.
 3. Filter the live catalog and choose **Read only**, **Can edit** or **No direct grant**. Bulk changes apply only to checked visible rows. Changes already made to hidden rows are included in the review.
-4. Review the changes, then confirm. The next sync applies them. **Sync now** runs the configured reconciliation and can affect all managed profiles.
+4. **Review changes** lists affected members, sign-in changes, inherited permissions and overlapping access paths before saving. A selection expires after five minutes. Saving makes changes available to automatic synchronization immediately.
+5. **Preview sync** compares Grafana team membership and permissions with all managed profiles. In catalog mode it simulates activation. If writes are enabled, check the plan and choose **Confirm synchronization**. Changed or incomplete plans must be reviewed again.
 
 The catalog follows the configured Grafana organization and the service account's visibility. Opening it does not create profiles, teams or grants. New dashboards appear on refresh. Access details list source identifiers and the permission rows reported by Grafana. They do not prove that the selected member can query the source. The main table describes AA assignments and distinguishes direct rights from other groups, states, folders and custom profiles.
 
 An assignment creates a reusable managed profile and AA permission per resource and level on first use. These rules are read-only in the advanced admin. Removing the last assignment keeps the permission and team for later use. The page records changes in the Django admin log and rejects stale edits. **My dashboards** shows resources assigned through AA. Manually assigned Grafana rights remain separate.
+
+### Check a member and validate panels
+
+Open **Access → Members → Check member access** or the linked account in **Accounts**. Compare AA assignments with the dashboard, folder, role and team permissions visible to the catalog account. Review unexpected rights in Grafana. The check never removes them.
+
+The [Grafana user permissions API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/access_control/) can report effective source scopes where permitted. If unavailable, the private reader can record a verified user's source scopes for five minutes in the shared Django cache. The screen identifies the observation time or marks the result unverified. A direct query accepted by Grafana can bypass the reader entirely.
+
+In **Sources**, select a dashboard to check current definitions, including incompatible, changed and removed panels. This works in catalog mode. With the reader enabled, **Test approved panels** runs the saved plans sequentially and reports column names and row counts. It excludes changed or unapproved plans. A successful reader test does not verify a particular member's browser session.
 
 ### Interactive setup
 
@@ -65,7 +74,7 @@ Back up the AA database and configuration, install the new package, run `python 
 | Permission removed | Membership is removed on reconciliation if no other assignment provides it. |
 | Service disconnected or AA user deleted | Sign-in through the connector stops. Reconciliation removes managed memberships and retains the Grafana account. |
 
-Membership is computed using Django's `has_perm`, including the Alliance Auth state backend. No group or dashboard database is copied. A generated opaque identifier and a synthetic `@grafana.invalid` address keep identities separate from local logins. Existing Grafana accounts are **never matched by character name or real email**, even if they belong to the same person. An AA superuser has all permissions once connected.
+The connector reads the native permissions assigned to the member, their groups and their AA state. This applies equally to superusers. Administration alone never grants sign-in or dashboard access. No group or dashboard database is copied. A generated opaque identifier and a synthetic `@grafana.invalid` address keep identities separate from local logins. Existing Grafana accounts are **never matched by character name or real email**, even if they belong to the same person. When upgrading, review existing superuser assignments before the next sync. It revokes memberships that depended solely on implicit superuser permissions.
 
 **Scope matters.** A new user receives the organization role `None`. A dashboard permission does not automatically allow queries against its data sources. Use the [private query fallback](docs/native.md) for approved panels on shared sources. Check [Grafana data source security](https://grafana.com/docs/grafana/latest/administration/data-source-management/) before rolling out. This connector never grants the Viewer organization role, permissions to data sources or server admin rights.
 

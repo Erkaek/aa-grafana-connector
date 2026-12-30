@@ -197,16 +197,6 @@ def summarize(entries, subject=None):
     ):
         key = f"{grant.kind}:{grant.uid}"
         profile = grant.profile
-        if getattr(subject, "is_superuser", False):
-            mapping[key].append(
-                {
-                    "subject": "",
-                    "kind": "admin",
-                    "name": _("AA superuser"),
-                    "level": grant.level,
-                    "profile": "" if profile.direct_key else profile.name,
-                }
-            )
         for kind, name, obj_key in owners[profile.permission_id]:
             mapping[key].append(
                 {
@@ -265,13 +255,10 @@ def issue(actor, key, subject, entries):
     return signing.dumps(stamp(actor, key, subject, entries), salt=SALT)
 
 
-@transaction.atomic
-def assign(actor, key, entries, changes, service, token):
+def validate(actor, key, entries, changes, service, token, *, lock=False):
     if not manager(actor):
         raise PermissionDenied
-    subject = subject_for(key, lock=True)
-    if getattr(subject, "is_superuser", False):
-        raise ValidationError(_("Superusers already have every permission."))
+    subject = subject_for(key, lock=lock)
     try:
         version = signing.loads(token, salt=SALT, max_age=1800)
     except signing.BadSignature:
@@ -282,6 +269,15 @@ def assign(actor, key, entries, changes, service, token):
         raise ValidationError(_("Select at least one change."))
     if any(k not in entries or v not in LEVELS for k, v in changes.items()):
         raise ValidationError(_("Unknown resource or access level."))
+    return subject
+
+
+@transaction.atomic
+def assign(actor, key, entries, changes, service, token, confirmation):
+    from .preview import check_selection
+
+    subject = validate(actor, key, entries, changes, service, token, lock=True)
+    check_selection(actor, key, subject, entries, changes, service, confirmation)
     rules = direct_rules()
     current = membership(subject)
     add, remove = set(), set()

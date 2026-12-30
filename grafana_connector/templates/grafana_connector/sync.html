@@ -1,0 +1,24 @@
+{% extends "grafana_connector/admin_base.html" %}
+{% load i18n %}
+{% block console %}
+<p>{% translate "All managed teams are included. Manual Grafana rights are separate. No changes were made." %}</p>
+{% if not writes %}<p class="help">{% translate "Simulation after activation. Synchronization is disabled." %}</p>{% endif %}
+{% if report.errors %}<p class="errornote">{% translate "Incomplete preview. Resolve the errors before syncing." %}</p>
+<ul>{% for error in report.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+<fieldset class="module">
+<h2>{% translate "Members affected" %} · {{ report.members|length }} &ensp; {{ report.pending }} {% translate "pending" %}</h2>
+{% for member in report.members %}
+  <div class="form-row"><strong>{{ member.name }} · #{{ member.id }}</strong>
+    <ul>{% for row in member.changes %}<li>{{ row.resource }} · {{ row.before }} → <strong>{{ row.after }}</strong>{% if row.paths %}<br><span class="help">{{ row.paths|join:", " }}</span>{% endif %}</li>{% endfor %}</ul>
+  </div>
+{% empty %}<p>{% translate "No change to managed access." %}</p>{% endfor %}
+</fieldset>
+<details><summary>{% translate "Synchronization operations" %} · {{ report.actions|length }}</summary>
+<ul>{% for action in report.actions %}<li>{{ action }}</li>{% endfor %}</ul></details>
+<form method="post">{% csrf_token %}
+  <div class="submit-row">
+  {% if writes and report.actions and not report.errors %}<input type="hidden" name="confirmation" value="{{ confirmation }}"><input type="submit" class="default" value="{% translate 'Confirm synchronization' %}">{% endif %}
+  <a href="{% url 'admin:grafana_connector_manage' %}">{% translate "Back to access" %}</a>
+  </div>
+</form>
+{% endblock %}

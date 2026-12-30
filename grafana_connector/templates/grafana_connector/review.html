@@ -3,11 +3,12 @@
 {% block console %}
 {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
 {% if offline %}{% include "grafana_connector/offline.html" %}
-{% elif not ready %}
+{% else %}
+{% if not ready %}
   <h2>{% translate "Set up the reader" %}</h2>
   <p>{% translate "A separate token keeps query permissions away from member accounts." %}</p>
   <p><a href="{% url 'admin:grafana_connector_setup' %}#reader">{% translate "Configure server" %}</a></p>
-{% else %}
+{% endif %}
 <div class="gc-layout">
   <aside class="module">
     <h2>{% translate "Dashboards" %}</h2>
@@ -15,24 +16,28 @@
     <div class="gc-people">
       {% for b in boards %}
         <a class="form-row" href="?uid={{ b.uid|urlencode }}" {% if uid == b.uid %}aria-current="page"{% endif %}>
-          {% if b.path %}<span class="help">{{ b.path }}</span><br>{% endif %}{{ b.title }}{% if b.approved %} ({{ b.approved }}){% endif %}
+          {% if b.path %}<span class="help">{{ b.path }}</span><br>{% endif %}{{ b.title }}
         </a>
       {% endfor %}
     </div>
   </aside>
   {% if board %}
-    <form method="post">
+    <form method="post" id="gc-panels" data-test="{% url 'admin:grafana_connector_test_panel' %}">
       {% csrf_token %}<input type="hidden" name="uid" value="{{ uid }}"><input type="hidden" name="revision" value="{{ stored.revision }}">
       <fieldset class="module">
         <h2>{{ board.title }}</h2>
         <p>{% translate "Approve only results that every assigned reader may see. This includes raw columns before Grafana transformations and hidden fields. Changed queries stop working until reviewed." %}</p>
         <p class="help">{% translate "Grafana uses the saved filters. Queries that depend on time must use the saved relative period. Modified selections are blocked." %}</p>
-        {% if skipped %}<p>{% translate "Unsupported panels excluded" %} · {{ skipped }}</p>{% endif %}
-        <div class="form-row"><label><input type="checkbox" id="gc-select"> <strong>{% translate "Select all supported panels" %}</strong></label> &middot; <span id="gc-selected"></span></div>
+        <p><strong>{% translate "Approved panels" %} · {{ counts.approved }}</strong> &ensp; {% translate "Needs approval" %} · {{ counts.pending }} &ensp; {% translate "Changed" %} · {{ counts.changed }} &ensp; {% translate "Incompatible" %} · {{ counts.skipped }} &ensp; {% translate "Removed" %} · {{ removed|length }}</p>
+        {% if counts.approved and ready %}<div class="form-row"><button type="button" class="button" id="gc-test-all">{% translate "Test approved panels" %}</button> <span class="help">{% translate "Runs saved queries and shows column names and row counts only." %}</span></div>{% endif %}
+        {% if ready and panels %}<div class="form-row"><label><input type="checkbox" id="gc-select"> <strong>{% translate "Select all supported panels" %}</strong></label> &middot; <span id="gc-selected"></span></div>{% endif %}
         {% for item in panels %}
           <div class="form-row">
-            <label><input type="checkbox" name="allow" value="{{ item.id }}" {% if item.approved %}checked{% endif %}> <strong>{{ item.title }}</strong></label> &middot; {{ item.source.type }}
-            {% if item.changed %}<p class="errornote">{% translate "Changed query. Reading suspended." %}</p>{% endif %}
+            <label><input type="checkbox" name="allow" value="{{ item.id }}" {% if not ready %}disabled{% endif %} {% if item.approved %}checked{% endif %}> <strong>{{ item.title }}</strong></label> &middot; {{ item.source.type }}
+            {% if item.changed %}<p class="errornote">{% translate "Changed query. Reading suspended." %}</p>
+            {% elif item.approved %} · {% translate "Approved panel" %} <button type="button" class="button" data-panel="{{ item.id }}">{% translate "Test" %}</button>
+              <p id="gc-result-{{ item.id }}" aria-live="polite"></p>
+            {% else %} · {% translate "Needs approval" %}{% endif %}
             <input type="hidden" name="digest_{{ item.id }}" value="{{ item.digest }}">
             <details><summary>{% translate "Review saved queries" %}</summary>
               <p class="help">{{ item.source.uid }} · {{ item.payload.from }} → {{ item.payload.to }}</p>
@@ -40,9 +45,13 @@
             </details>
           </div>
         {% empty %}<p>{% translate "No supported data query on this dashboard." %}</p>{% endfor %}
+        {% for item in excluded %}
+          <div class="form-row"><strong>{{ item.title }}</strong> · {% if not item.empty %}{% translate "Incompatible panel" %} · {% endif %}{{ item.reason }}</div>
+        {% endfor %}
+        {% for id in removed %}<div class="form-row">#{{ id }} · {% translate "Removed panel" %}</div>{% endfor %}
       </fieldset>
-      <p class="help">{% translate "Clear all selections to turn off protected reading for this dashboard." %}</p>
-      <div class="submit-row"><input type="submit" class="default" value="{% translate 'Save selection' %}"></div>
+      {% if ready %}<p class="help">{% translate "Clear all selections to turn off protected reading for this dashboard." %}</p>
+      <div class="submit-row"><input type="submit" class="default" value="{% translate 'Save selection' %}"></div>{% endif %}
     </form>
   {% else %}
     <section class="module">
@@ -60,6 +69,38 @@
       function update(){const n=boxes.filter(b=>b.checked).length;select.checked=n>0&&n===boxes.length;select.indeterminate=n>0&&n<boxes.length;document.getElementById('gc-selected').textContent=n+' / '+boxes.length;}
       select.onchange=()=>{boxes.forEach(b=>b.checked=select.checked);update();};
       boxes.forEach(b=>b.onchange=update);update();
+      const form = document.getElementById('gc-panels');
+      const buttons = Array.from(form.querySelectorAll('[data-panel]'));
+      const all = document.getElementById('gc-test-all');
+      if(!all)return;
+      {% translate "Test failed. Refresh the dashboard and check the reader." as failed %}
+      {% translate "Working" as working %}
+      {% translate "Query succeeded, no data" as no_data %}
+      {% translate "Rows" as rows %}
+      {% translate "Testing…" as testing %}
+      async function test(list) {
+        for(const b of [all,...buttons]) b.disabled=true;
+        for(const b of list) {
+          const output=document.getElementById('gc-result-'+b.dataset.panel);
+          const data=new FormData();
+          for(const name of ['csrfmiddlewaretoken','uid','revision']) data.set(name,form.elements[name].value);
+          data.set('panel',b.dataset.panel);
+          output.className='help';
+          output.textContent='{{ testing|escapejs }}';
+          try {
+            const response=await fetch(form.dataset.test,{method:'POST',body:data,credentials:'same-origin',cache:'no-store'});
+            const result=await response.json();
+            if(!response.ok || !Array.isArray(result.columns))throw new Error();
+            output.textContent=[result.rows ? '{{ working|escapejs }}' : '{{ no_data|escapejs }}','{{ rows|escapejs }} · '+result.rows,...result.columns].join(' · ');
+          } catch {
+            output.className='errornote';
+            output.textContent='{{ failed|escapejs }}';
+          }
+        }
+        for(const b of [all,...buttons]) b.disabled=false;
+      }
+      buttons.forEach(b=>b.onclick=()=>test([b]));
+      all.onclick=()=>test(buttons);
     })();
     </script>
 {% endif %}

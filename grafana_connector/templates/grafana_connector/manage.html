@@ -2,12 +2,12 @@
 {% load i18n %}
 {% block console %}
 {% if offline %}{% include "grafana_connector/offline.html" %}{% else %}
-<div id="gc" data-subjects="{% url 'admin:grafana_connector_subjects' %}" data-inspect="{% url 'admin:grafana_connector_inspect' %}" data-selected="{{ subject_key }}">
+<div id="gc" data-preview="{% url 'admin:grafana_connector_preview' %}" data-subjects="{% url 'admin:grafana_connector_subjects' %}" data-inspect="{% url 'admin:grafana_connector_inspect' %}" data-selected="{{ subject_key }}">
   {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
   {% if not enabled or not writes %}<p class="errornote">{% translate "Login or remote updates are disabled in server settings." %}</p>{% endif %}
   <form method="post" class="gc-toolbar" action="{% url 'admin:grafana_connector_synchronize' %}">
     {% csrf_token %}
-    <input type="submit" value="{% if writes %}{% translate 'Sync now' %}{% else %}{% translate 'Preview sync' %}{% endif %}">
+    <input type="submit" value="{% translate 'Preview sync' %}">
     <a href="{% url 'admin:grafana_connector_manage' %}{% if subject_key %}?subject={{ subject_key|urlencode }}{% endif %}">{% translate "Refresh catalog" %}</a>
     <span class="help">{% if sync %}{% translate "Last sync" %} {{ sync.at|date:"d/m/Y H:i" }} UTC{% if sync.errors %} · {% translate "Check the service log" %}{% endif %}{% if sync.pending %} · {{ sync.pending }} {% translate "pending" %}{% endif %}{% else %}{% translate "No sync recorded yet" %}{% endif %}</span>
   </form>
@@ -30,8 +30,10 @@
         <input type="hidden" name="subject" value="{{ subject_key }}"><input type="hidden" name="stamp" value="{{ stamp }}">
         <div class="module">
           <h2><span id="gc-heading">{% if subject %}{{ subject_name }}{% else %}{% translate "Grafana catalog" %}{% endif %}</span> &middot; {{ boards }} {% translate "dashboards" %} &middot; {{ folders }} {% translate "folders" %}</h2>
-          {% if superuser %}<p>{% translate "AA superusers receive all enabled profiles. Use a regular member to verify restrictions." %}</p>
-          {% elif subject %}
+          {% if subject %}
+            {% if superuser %}<p>{% translate "AA administration grants no Grafana access. Explicit member, group and state assignments apply." %}</p>{% endif %}
+            {% if not group %}<p><a href="{% url 'admin:grafana_connector_member' subject.pk %}">{% translate "Check member access" %}</a></p>{% endif %}
+            <input type="hidden" name="confirmation" id="gc-confirmation">
             <div class="form-row">
               <label for="gc-service"><strong>{% translate "Grafana sign-in" %}</strong></label>
               <select data-on="{% translate 'Sign-in will be enabled after saving.' %}" data-off="{% translate 'The direct sign-in permission will be removed.' %}" id="gc-service" name="service">
@@ -48,7 +50,7 @@
             </select>
             <span id="gc-count" class="help" aria-live="polite"></span>
           </div>
-          {% if subject and not superuser %}
+          {% if subject %}
           <div class="form-row gc-toolbar">
             <label><input type="checkbox" id="gc-all"> {% translate "Select visible rows" %}</label>
             <input type="button" data-set="View" value="{% translate 'Read only' %}">
@@ -61,18 +63,18 @@
               <thead><tr>
                 <th scope="col">{% translate "Dashboard or folder" %}</th>
                 <th scope="col">{% if subject %}{% translate "Other access paths" %}{% else %}{% translate "Assignments" %}{% endif %}</th>
-                {% if subject and not superuser %}<th scope="col">{% translate "Direct access" %}</th>{% endif %}
+                {% if subject %}<th scope="col">{% translate "Direct access" %}</th>{% endif %}
               </tr></thead>
               <tbody>
               {% for item in entries %}
                 <tr data-entry="{{ item.key }}" data-type="{{ item.kind }}" data-title="{{ item.title }}" data-path="{{ item.path }}">
                   <th scope="row">
                     {% if item.path %}<div class="help">{{ item.path }}</div>{% endif %}
-                    {% if subject and not superuser %}<input type="checkbox" class="gc-check" aria-label="{{ item.title }}">{% endif %}
+                    {% if subject %}<input type="checkbox" class="gc-check" aria-label="{{ item.title }}">{% endif %}
                     <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{% if item.kind == 'folder' %}{% translate "Folder" %} · {% endif %}{{ item.title }}</a>
                     <div class="help">
                       <button type="button" class="button" data-info>{% translate "Access details" %}</button>
-                      {% if reader and item.kind == 'dashboard' and can_setup %} · <a href="{% url 'admin:grafana_connector_review' %}?uid={{ item.uid|urlencode }}">{% translate "Sources" %}{% if item.read_count %} ({{ item.read_count }}){% endif %}</a>{% endif %}
+                      {% if reader and item.kind == 'dashboard' and can_setup %} · <a href="{% url 'admin:grafana_connector_review' %}?uid={{ item.uid|urlencode }}">{% translate "Sources" %}</a>{% endif %}
                     </div>
                   </th>
                   <td>
@@ -81,7 +83,7 @@
                       {% if row.profile or row.via %}<div class="help">{{ row.profile }}{% if row.via %} · {{ row.via }}{% endif %}</div>{% endif %}
                     {% empty %}<span class="help">{% if subject %}—{% else %}{% translate "Unassigned" %}{% endif %}</span>{% endfor %}
                   </td>
-                  {% if subject and not superuser %}
+                  {% if subject %}
                   <td>
                     <select class="gc-choice" data-original="{{ item.direct }}" aria-label="{{ item.title }}">
                       <option value="">{% translate "No direct grant" %}</option><option value="View" {% if item.direct == 'View' %}selected{% endif %}>{% translate "Read only" %}</option><option value="Edit" {% if item.direct == 'Edit' %}selected{% endif %}>{% translate "Can edit" %}</option>
@@ -95,7 +97,7 @@
           </div>
           <p id="gc-empty" hidden>{% translate "No matching resource." %}</p>
         </div>
-        {% if subject and not superuser %}
+        {% if subject %}
           <div class="submit-row">
             <input type="button" class="default" id="gc-review" value="{% translate 'Review changes' %}" disabled>
             <input type="reset" class="button" value="{% translate 'Reset' %}">

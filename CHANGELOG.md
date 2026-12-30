@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0rc1
+
+- Separate administration from member access. Sign-in, managed team membership and protected reads require explicit user, group or state permissions, including for AA superusers.
+- Preview member-level changes before saving assignments or running a manual synchronization. Recheck signed plans on confirmation, including the folder hierarchy and overlapping grants.
+- Compare saved approvals with current panel definitions. Explain incompatible queries and allow superusers to test unchanged approved queries without displaying row values.
+- Audit visible role, team, individual and inherited rights, approved sources and effective source permissions. Mark missing evidence and time-limited observations. No migration or new stylesheet is required.
+
 ## 0.4.0rc3
 
 - Accept the four read-only alerting actions returned by the Grafana 13.3.1 Viewer role. Keep rejecting write actions, unrelated list/get actions and absent or malformed data-source query scopes.

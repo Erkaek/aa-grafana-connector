@@ -40,6 +40,12 @@
     {% endif %}
   </div>
 </form>
+{% if active and not stored.sync %}
+<form method="post" action="{% url 'admin:grafana_connector_synchronize' %}">
+  {% csrf_token %}
+  <p>{% translate "Review all managed teams before enabling automatic updates." %} <input type="submit" value="{% translate 'Preview sync' %}"></p>
+</form>
+{% endif %}
 <form method="post" autocomplete="off" id="reader">
   {% csrf_token %}<input type="hidden" name="revision" value="{{ stored.revision }}">
   <fieldset class="module aligned">

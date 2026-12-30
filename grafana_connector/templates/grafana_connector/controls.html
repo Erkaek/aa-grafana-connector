@@ -11,6 +11,12 @@
 {% translate "Folder changes affect every dashboard below that folder." as folders %}
 {% translate "No direct grant" as none %}
 {% translate "Inactive" as inactive %}
+{% translate "AA access after activation" as impact %}
+{% translate "No change to managed access." as unchanged %}
+{% translate "This group has no members." as vacant %}
+{% translate "Sign-in allowed" as enabled_text %}
+{% translate "Sign-in denied" as denied_text %}
+{% translate "Automatic sync can apply saved changes immediately. Manual Grafana permissions are separate." as caution %}
 <script>
 (() => {
   const root = document.getElementById('gc');
@@ -123,11 +129,40 @@
     form.addEventListener('reset',() => setTimeout(summary,0));
     form.addEventListener('submit',event => { if (!submitting) event.preventDefault(); });
     window.addEventListener('beforeunload',event => {if (pending && !submitting) {event.preventDefault();event.returnValue = true;}});
-    get('review').onclick = () => {
+    get('review').onclick = async () => {
+      const seq = ++detailRequest;
+      const lines = summary();
       get('dialog-title').textContent = get('heading').textContent;
-      get('dialog-content').textContent = summary().join('\n');
-      get('apply').hidden = false;
+      get('dialog-content').textContent = loading;
+      get('apply').hidden = true;
+      get('confirmation').value = '';
       dialog.showModal();
+      try {
+        const response = await fetch(root.dataset.preview, {method:'POST', body:new FormData(form), credentials:'same-origin',cache:'no-store'});
+        const data = await response.json();
+        if (seq !== detailRequest) return;
+        if (!response.ok || !data.confirmation) {
+          get('dialog-content').textContent = data.error || failure;
+          return;
+        }
+        const sign = value => value ? '{{ enabled_text|escapejs }}' : '{{ denied_text|escapejs }}';
+        lines.push('', '{{ impact|escapejs }} · ' + data.members.length);
+        if (!data.members.length) lines.push('{{ vacant|escapejs }}');
+        for (const m of data.members) {
+          lines.push('', m.name + ' · ' + m.status,
+            '{{ signin|escapejs }} · ' + sign(m.signin_before) + ' → ' + sign(m.signin_after));
+          if (m.via.length) lines.push(m.via.join(', '));
+          if (!m.changes.length) lines.push('{{ unchanged|escapejs }}');
+          for (const row of m.changes) {
+            lines.push('• ' + row.resource + ' · ' + row.before + ' → ' + row.after);
+            if (row.paths.length) lines.push('   ' + row.paths.join(', '));
+          }
+        }
+        lines.push('', '{{ caution|escapejs }}');
+        get('dialog-content').textContent = lines.join('\n');
+        get('confirmation').value = data.confirmation;
+        get('apply').hidden = false;
+      } catch { if (seq === detailRequest) get('dialog-content').textContent = failure; }
     };
     get('apply').onclick = () => {submitting = true;get('apply').disabled=true;form.requestSubmit();};
     summary();

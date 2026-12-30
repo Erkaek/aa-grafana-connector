@@ -103,13 +103,6 @@ msgstr "Synchronisation"
 msgid "AA superuser"
 msgstr "Superutilisateur AA"
 
-msgid ""
-"AA superusers receive all enabled profiles. Use a regular member to verify "
-"restrictions."
-msgstr ""
-"Les superutilisateurs AA disposent de tous les profils activés. Utilisez un "
-"membre ordinaire pour vérifier les restrictions."
-
 msgid "Advanced profiles"
 msgstr "Profils avancés"
 
@@ -760,3 +753,271 @@ msgid "Grafana account and link deleted. The Alliance Auth account was kept."
 msgstr ""
 "Le compte Grafana et sa liaison ont été supprimés. Le compte Alliance Auth a"
 " été conservé."
+
+msgid "AA access after activation"
+msgstr "Accès prévus dans Alliance Auth après activation"
+
+msgid ""
+"AA administration grants no Grafana access. Explicit member, group and state"
+" assignments apply."
+msgstr ""
+"Le rôle d’administration Alliance Auth ne donne aucun accès à Grafana. Seuls"
+" les droits accordés au membre, à ses groupes ou à son statut s’appliquent."
+
+msgid "Administrator"
+msgstr "Administration"
+
+msgid ""
+"All managed teams are included. Manual Grafana rights are separate. No "
+"changes were made."
+msgstr ""
+"La simulation couvre toutes les équipes gérées. Elle exclut les droits "
+"manuels de Grafana. Aucune modification effectuée."
+
+msgid "Allowed"
+msgstr "Autorisée"
+
+msgid "Approved"
+msgstr "Validés"
+
+msgid ""
+"Automatic sync can apply saved changes immediately. Manual Grafana "
+"permissions are separate."
+msgstr ""
+"La synchronisation automatique peut appliquer les changements dès leur "
+"enregistrement. Les droits manuels dans Grafana restent indépendants."
+
+msgid "Back to access"
+msgstr "Retour aux accès"
+
+msgid ""
+"Cannot verify the organization, account or catalog. No conclusion is "
+"possible."
+msgstr ""
+"Impossible de vérifier l’organisation, le compte ou le catalogue. Le "
+"contrôle n’a pas abouti."
+
+msgid "Changed"
+msgstr "Modifiés"
+
+msgid "Check member access"
+msgstr "Contrôler les accès du membre"
+
+msgid ""
+"Comparison of AA assignments with visible Grafana permissions, including "
+"teams and parent folders. This check is read-only."
+msgstr ""
+"Ce contrôle en lecture seule compare les attributions Alliance Auth aux "
+"droits visibles dans Grafana, y compris les équipes et les dossiers parents."
+
+msgid "Confirm synchronization"
+msgstr "Confirmer la synchronisation"
+
+msgid "Denied"
+msgstr "Refusée"
+
+msgid "Direct Grafana permission"
+msgstr "Droit individuel dans Grafana"
+
+msgid "Empty SQL query."
+msgstr "Requête SQL vide."
+
+msgid "Expected after sync"
+msgstr "Après synchronisation"
+
+msgid ""
+"Extra source permissions detected. Check these permissions directly in "
+"Grafana."
+msgstr ""
+"Droits supplémentaires sur les sources détectés. Vérifiez ces droits "
+"directement dans Grafana."
+
+msgid "Grafana organization role"
+msgstr "Rôle dans l’organisation Grafana"
+
+msgid "Grafana permissions API"
+msgstr "API des permissions Grafana"
+
+msgid "Group"
+msgstr "Groupe"
+
+msgid "Inactive or no main character"
+msgstr "Compte inactif ou sans personnage principal"
+
+msgid "Incompatible"
+msgstr "Incompatibles"
+
+msgid "Incomplete preview. Resolve the errors before syncing."
+msgstr "Simulation incomplète. Corrigez les erreurs avant de synchroniser."
+
+msgid "Last verified panel session, retained for five minutes"
+msgstr "Dernier relevé des droits de la session, conservé cinq minutes"
+
+msgid "Linked account"
+msgstr "Compte lié"
+
+msgid "Member"
+msgstr "Membre"
+
+msgid "Members affected"
+msgstr "Membres concernés"
+
+msgid "Mismatch"
+msgstr "Écart"
+
+msgid "Missing, dynamic or unsupported data source."
+msgstr "Source absente, dynamique ou incompatible."
+
+msgid "Mixed sources, duplicate references or too many queries."
+msgstr "Sources multiples, références en double ou trop de requêtes."
+
+msgid "Needs approval"
+msgstr "À valider"
+
+msgid "No access"
+msgstr "Aucun accès"
+
+msgid "No change to managed access."
+msgstr "Aucun changement des droits gérés."
+
+msgid "No direct source permission in this observation."
+msgstr "Aucun droit direct sur les sources détecté lors de ce contrôle."
+
+msgid "No verified Grafana account yet."
+msgstr "Ce membre n’a pas encore de compte Grafana vérifié."
+
+msgid "No visible dashboard or folder grant."
+msgstr "Aucun droit visible sur les tableaux ou les dossiers."
+
+msgid "No visible query."
+msgstr "Aucune requête visible."
+
+msgid "Only SELECT or WITH queries are supported."
+msgstr "Seules les requêtes SELECT ou WITH sont prises en charge."
+
+msgid ""
+"Only requests handled by the protected reader provide a session check. "
+"Direct queries may bypass it."
+msgstr ""
+"Seules les requêtes traitées par le lecteur protégé permettent de contrôler "
+"la session. Les accès directs peuvent échapper à ce contrôle."
+
+msgid "Outside AA assignments"
+msgstr "Hors attributions Alliance Auth"
+
+msgid "Query succeeded, no data"
+msgstr "Requête réussie, aucune donnée"
+
+msgid "Removed"
+msgstr "Retirés"
+
+msgid "Review all managed teams before enabling automatic updates."
+msgstr ""
+"Vérifiez les équipes gérées avant d’activer les mises à jour automatiques."
+
+msgid "Rows"
+msgstr "Lignes"
+
+msgid "Runs saved queries and shows column names and row counts only."
+msgstr ""
+"Exécute les requêtes enregistrées et affiche uniquement les noms des "
+"colonnes et le nombre de lignes."
+
+msgid "Sign-in unavailable"
+msgstr "Connexion indisponible"
+
+msgid "Simulation after activation. Synchronization is disabled."
+msgstr ""
+"Simulation des effets de l’activation. La synchronisation est désactivée."
+
+msgid "Some permissions could not be read. The comparison is incomplete."
+msgstr "Certains droits sont indisponibles. La comparaison est incomplète."
+
+msgid ""
+"Source permissions could not be verified. Have this member open an approved "
+"panel in Grafana, then refresh here."
+msgstr ""
+"Droits sur les sources non vérifiés. Demandez au membre d’ouvrir un panneau "
+"validé dans Grafana, puis actualisez cette page."
+
+msgid "State"
+msgstr "Statut"
+
+msgid "Synchronization operations"
+msgstr "Opérations de synchronisation"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Test approved panels"
+msgstr "Tester les panneaux validés"
+
+msgid "Test failed. Check the reader, source and query."
+msgstr "Échec du test. Vérifiez le lecteur, la source et la requête."
+
+msgid "Test failed. Refresh the dashboard and check the reader."
+msgstr "Échec du test. Actualisez le tableau et vérifiez le lecteur."
+
+msgid "Testing…"
+msgstr "Test en cours…"
+
+msgid "The preview changed or expired. Review the changes again."
+msgstr ""
+"La simulation a changé ou a expiré. Vérifiez à nouveau les modifications."
+
+msgid "This group has no members."
+msgstr "Ce groupe ne contient aucun membre."
+
+msgid ""
+"This role can allow direct queries. Managed members must have the None role."
+msgstr ""
+"Ce rôle peut autoriser des requêtes directes. Les membres gérés doivent "
+"avoir le rôle None."
+
+msgid "Unknown"
+msgstr "Non vérifié"
+
+msgid "Unsupported query or unresolved variable."
+msgstr "Requête incompatible ou variable non résolue."
+
+msgid "Use a saved relative period ending now."
+msgstr "Enregistrez une période relative qui se termine maintenant."
+
+msgid "Waiting for connection or verification"
+msgstr "En attente de connexion ou de vérification"
+
+msgid "Working"
+msgstr "Fonctionnel"
+
+msgid "Sign-in allowed"
+msgstr "Autorisée"
+
+msgid "Sign-in denied"
+msgstr "Refusée"
+
+msgid "Approved panel"
+msgstr "Validé"
+
+msgid "Incompatible panel"
+msgstr "Incompatible"
+
+msgid "Removed panel"
+msgstr "Panneau retiré"
+
+msgid "Link account #%(id)s"
+msgstr "Associer le compte n°%(id)s"
+
+msgid "Create team for %(profile)s"
+msgstr "Créer l’équipe pour %(profile)s"
+
+msgid "Remove #%(id)s from %(profile)s"
+msgstr "Retirer le membre n°%(id)s de %(profile)s"
+
+msgid "Add #%(id)s to %(profile)s"
+msgstr "Ajouter le membre n°%(id)s à %(profile)s"
+
+msgid "Approved panels"
+msgstr "Panneaux validés"
+
+msgid "Panel definitions unavailable."
+msgstr "Définitions des panneaux indisponibles."

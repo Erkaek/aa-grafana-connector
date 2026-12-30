@@ -384,6 +384,14 @@ class ProtectedReadingTests(PilotTestCase):
         self.assertEqual(self.post().status_code, 403)
         self.assertEqual(self.reader.request.call_count, 1)
 
+    def test_superuser_panel_access_requires_current_grant(self):
+        self.user.is_superuser = True
+        self.user.save()
+        self.assertEqual(self.post().status_code, 200)
+        self.group.permissions.remove(self.profile.permission)
+        self.assertEqual(self.post().status_code, 403)
+        self.reader.request.assert_called_once()
+
     def test_no_result_view_on_aa(self):
         self.assertEqual(self.client.get("/grafana-connector/results/a/").status_code, 404)
         self.assertEqual(self.client.post("/api/ds/query").status_code, 404)

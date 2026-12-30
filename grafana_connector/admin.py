@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
-from . import access, conf, portal, reading, removal, server
+from . import access, audit, conf, portal, reading, removal, server
 from .client import Grafana, GrafanaError
 from .models import Account, Grant, Profile, Server
 
@@ -25,7 +25,11 @@ class RetainedAdmin(admin.ModelAdmin):
             request,
             object_id,
             form_url,
-            {**(extra_context or {}), "gc_configurable": bool(conf.configured_site())},
+            {
+                **(extra_context or {}),
+                "gc_configurable": bool(conf.configured_site()),
+                "gc_connected": self.model is Account and not conf.offline(),
+            },
         )
 
     def has_delete_permission(self, request, obj=None):
@@ -200,8 +204,11 @@ class ControlCenter(admin.ModelAdmin):
             route("access/", portal.manage, "manage"),
             route("access/subjects/", portal.subjects, "subjects"),
             route("access/inspect/", portal.inspect_resource, "inspect"),
+            route("access/member/<int:user_id>/", audit.member, "member"),
+            route("access/preview/", portal.preview_assignment, "preview"),
             route("access/sync/", portal.synchronize, "synchronize"),
             route("data/", reading.review, "review"),
+            route("data/test/", reading.test_panel, "test_panel"),
         ]
 
     def start(self, request):

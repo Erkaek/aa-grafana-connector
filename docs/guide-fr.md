@@ -29,14 +29,21 @@ Ouvrez l’onglet **Accès**.
 1. Dans **Groupes** ou **Membres**, sélectionnez une cible. La recherche prend en compte le nom du compte et son personnage principal. Utilisez **Afficher la suite** pour parcourir les résultats supplémentaires.
 2. Vérifiez **Connexion à Grafana**. Choisissez **Autoriser la connexion** si nécessaire. Cette permission de base débloque également les profils déjà attribués. La valeur initiale **Ne rien changer** préserve le réglage existant.
 3. Recherchez un tableau ou un dossier. Choisissez **Lecture**, **Modification** ou **Aucun** dans la colonne **Droit direct**. Vous pouvez également cocher plusieurs lignes visibles et appliquer le même niveau à toute la sélection.
-4. Cliquez sur **Vérifier les changements**, relisez le récapitulatif puis choisissez **Enregistrer les modifications**. Les modifications masquées par un filtre figurent aussi dans le récapitulatif. Une sélection périmée ou modifiée par un autre administrateur est refusée.
-5. Les équipes sont mises à jour au prochain passage du planificateur. **Synchroniser** lance immédiatement la synchronisation de tous les profils gérés.
+4. Cliquez sur **Vérifier les changements**. Pour chaque membre, comparez la connexion et les droits avant et après. Les dossiers, les groupes, le statut et les profils se cumulent. Un membre en attente doit encore se connecter ou faire vérifier sa liaison. Les lignes masquées par un filtre restent incluses. Une simulation modifiée ou vieille de plus de cinq minutes doit être refaite.
+5. Choisissez **Enregistrer les modifications**. La synchronisation automatique peut appliquer les changements dès leur enregistrement. Les modifications effectuées directement dans l’administration des groupes, des statuts et des profils restent soumises au planificateur.
+6. Pour vérifier toutes les équipes gérées, utilisez **Simuler la synchronisation**. En mode catalogue, vous voyez l’effet d’une activation sans rien écrire dans Grafana. Si la synchronisation est active, **Confirmer la synchronisation** lance le traitement après une nouvelle vérification du plan. En cas d’écart ou d’erreur, relancez la simulation.
 
 Le catalogue lit les tableaux et dossiers visibles par le compte de service dans l’organisation configurée. **Actualiser le catalogue** récupère les nouvelles ressources. La consultation seule ne crée aucune permission. **Détails des accès** affiche les permissions renvoyées par Grafana et les identifiants des sources détectées, sans exposer les requêtes SQL. Les sources conservent leurs propres autorisations.
 
 La colonne **Autres droits** indique les accès hérités ou accordés par les profils avancés. **Aucun** retire seulement le droit direct. Une autorisation de modification reçue par un groupe ou un dossier reste applicable. La vue **Toutes les attributions** affiche les règles d’Alliance Auth. Les permissions ajoutées manuellement dans Grafana restent indépendantes.
 
 La première attribution génère un profil technique réutilisable par ressource et niveau. Les groupes et utilisateurs d’Alliance Auth restent la source des attributions. Les profils automatiques sont protégés dans l’administration avancée. Les dernières modifications sont inscrites dans le journal d’administration de Django. Les membres retrouvent les ressources attribuées dans **Grafana → Mes tableaux de bord**.
+
+### Contrôler les accès d’un membre
+
+Dans **Accès → Membres**, sélectionnez une personne puis cliquez sur **Contrôler les accès du membre**. Le même lien figure sur sa fiche dans **Comptes**. Le contrôle compare les attributions Alliance Auth aux droits visibles dans Grafana et signale aussi les droits individuels ou les équipes supplémentaires qui accordent le même niveau. Aucun droit manuel n’est modifié. Les panneaux dont la validation est à jour sont regroupés par source sur les tableaux concernés.
+
+Vérifiez le rôle d’organisation et les permissions sur les sources. Un droit `datasources:query` peut permettre de lire des données en dehors des panneaux approuvés. Si l’[API de permissions Grafana](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/access_control/) est indisponible, le relais utilise le dernier relevé de la session vérifiée du membre, conservé cinq minutes. Le relevé ne contient ni cookie ni données de panneau. Faites ouvrir un panneau validé au membre et actualisez le contrôle. Si Grafana accepte la requête directement, elle peut échapper au relais. Un résultat **non vérifié** demande un contrôle dans Grafana.
 
 ### Lecture protégée
 
@@ -46,6 +53,7 @@ Sur Grafana 13.3.1, le rôle **Viewer** convient au compte de service dédié à
 
 1. Dans la bonne organisation Grafana, ouvrez **Administration → Users and access → Service accounts**. Créez un [compte de service](https://grafana.com/docs/grafana/latest/administration/service-accounts/) distinct, par exemple *AA Grafana Reader*. Choisissez **Viewer**, puis **Add service account token** et **Generate token**. Dans Alliance Auth, activez la synchronisation sur **Serveur**, collez le jeton dans le champ de lecture et cliquez sur **Vérifier et enregistrer le jeton**. Vérifiez que **Lecture configurée** apparaît. Le jeton est chiffré sur le serveur. Ne partagez jamais sa valeur.
 2. Dans **Sources**, choisissez un tableau, ouvrez **Vérifier les requêtes enregistrées** et sélectionnez les panneaux. Vérifiez toutes les colonnes renvoyées, y compris les colonnes masquées et les valeurs avant transformation. Une modification de la requête, du panneau ou de la période peut nécessiter une nouvelle validation.
+   Le détail des panneaux est disponible dès le mode catalogue. Les compteurs distinguent les requêtes à valider, encore valides, modifiées, incompatibles et retirées. Une requête modifiée reste bloquée jusqu’à sa nouvelle validation. Une fois le lecteur configuré, **Tester les panneaux validés** exécute uniquement les requêtes approuvées une par une. Le résultat indique le nombre de lignes et le nom des colonnes. Une requête vide, un résultat sans données et un échec sont distingués. Le test vérifie la lecture côté serveur. Vérifiez aussi l’affichage avec une session membre.
 3. Attribuez le tableau ou son dossier dans **Accès**. Les droits individuels et ceux des groupes déterminent automatiquement qui peut lire les résultats. Aucune permission supplémentaire sur les sources n’est attribuée aux membres.
 4. Le membre ouvre le lien du tableau dans Grafana ou utilise **Ouvrir Grafana** depuis Alliance Auth. Grafana affiche les graphiques et applique les transformations. Une fois le dernier droit retiré, le relais refuse les nouvelles lectures. La synchronisation suivante met aussi à jour la navigation dans Grafana.
 
@@ -82,7 +90,7 @@ Prenons une équipe qui doit consulter les stocks et un responsable qui doit aus
 4. Sur la fiche utilisateur du responsable, ajoutez **Grafana | Ravitaillement**. Si cette personne ne fait pas partie du groupe, donnez-lui aussi la permission de connexion. Les mêmes permissions fonctionnent dans les états d’Alliance Auth.
 5. Le membre ouvre **Services → Grafana → Connecter**. Au premier passage, Grafana crée un compte distinct. Attendez la synchronisation, puis actualisez Grafana. Le premier écran peut être vide pendant quelques secondes.
 
-Les autorisations se cumulent. Un droit reçu via un dossier s’applique aussi à ses tableaux. Accorder la lecture sur un tableau ne retire pas un droit de modification hérité. Utilisez un compte ordinaire pour les essais, car un superutilisateur Alliance Auth dispose de toutes les permissions.
+Les autorisations se cumulent. Un droit reçu via un dossier s’applique aussi à ses tableaux. Accorder la lecture sur un tableau ne retire pas un droit de modification hérité. Le rôle de superutilisateur Alliance Auth permet de gérer le module. La connexion et les tableaux exigent des attributions au membre, à ses groupes ou à son statut. À la mise à jour, vérifiez ces attributions avant la première synchronisation. Les droits qui reposaient uniquement sur le rôle de superutilisateur seront retirés des équipes gérées.
 
 ## Vérifications
 

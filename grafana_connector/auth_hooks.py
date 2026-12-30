@@ -3,7 +3,7 @@ from allianceauth.menu.hooks import MenuItemHook
 from allianceauth.services.hooks import ServicesHook, UrlHook
 from django.template.loader import render_to_string
 
-from . import api_urls, conf
+from . import api_urls, conf, rights
 from .access import manager
 from .models import Account, Profile
 from .tasks import schedule
@@ -32,13 +32,14 @@ class GrafanaService(ServicesHook):
     def render_services_ctrl(self, request):
         account = Account.objects.filter(user=request.user, enabled=True).first()
         access = self.service_active_for_user(request.user)
+        granted = rights.for_user(request.user) if access else set()
         profiles = (
             [
                 p
                 for p in Profile.objects.filter(enabled=True, direct_key__isnull=True).order_by(
                     "name"
                 )
-                if request.user.has_perm(p.perm_name)
+                if p.permission_id in granted
             ]
             if access
             else []

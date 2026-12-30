@@ -1,0 +1,34 @@
+{% extends "grafana_connector/admin_base.html" %}
+{% load i18n %}
+{% block console %}
+<p><a href="{% url 'admin:grafana_connector_manage' %}?subject=user:{{ user_id }}">{% translate "Back to access" %}</a> · {{ member }}</p>
+{% if error %}<p class="errornote">{{ error }}</p>{% else %}
+<fieldset class="module">
+<h2>{% translate "Data sources" %} · {{ member }}</h2>
+<p>{% translate "Grafana organization role" %} · <strong>{{ role }}</strong></p>
+{% if broad %}<p class="errornote">{% translate "This role can allow direct queries. Managed members must have the None role." %}</p>{% endif %}
+{% if sources %}
+  <p>{% if sources.live %}{% translate "Grafana permissions API" %}{% else %}{% translate "Last verified panel session, retained for five minutes" %}{% endif %} · {{ sources.at|date:"d/m/Y H:i:s T" }}</p>
+  {% if sources.rights %}
+    <p class="errornote">{% translate "Extra source permissions detected. Check these permissions directly in Grafana." %}</p>
+    <ul>{% for action, scope in sources.rights %}<li>{{ action }} · {{ scope }}</li>{% endfor %}</ul>
+  {% elif not broad %}<p>{% translate "No direct source permission in this observation." %}</p>{% endif %}
+{% else %}
+  <p class="errornote">{% translate "Source permissions could not be verified. Have this member open an approved panel in Grafana, then refresh here." %}</p>
+{% endif %}
+<p class="help">{% translate "Only requests handled by the protected reader provide a session check. Direct queries may bypass it." %}</p>
+</fieldset>
+<fieldset class="module">
+<h2>{% translate "Dashboards and folders" %}</h2>
+<p>{% translate "Comparison of AA assignments with visible Grafana permissions, including teams and parent folders. This check is read-only." %}</p>
+{% if incomplete %}<p class="errornote">{% translate "Some permissions could not be read. The comparison is incomplete." %}</p>{% endif %}
+{% for row in rows %}<div class="form-row">
+<strong>{{ row.name }}</strong> · {% translate "Expected after sync" %} · {{ row.expected }} &ensp; Grafana · <strong>{{ row.actual }}</strong>
+{% if row.incomplete %} · {% translate "Unknown" %}{% elif row.different %} · <strong>{% translate "Mismatch" %}</strong>{% endif %}
+{% if row.unverified_panels %}<p class="errornote">{% translate "Panel definitions unavailable." %}</p>{% endif %}
+{% for type, uid, count in row.protected %}<p class="help">{% translate "Approved panels" %} · {{ count }} · {{ type }} · {{ uid }}</p>{% endfor %}
+{% if row.other %}<p class="errornote">{% translate "Outside AA assignments" %} · {{ row.other|join:", " }}</p>{% endif %}
+</div>{% empty %}<p>{% translate "No visible dashboard or folder grant." %}</p>{% endfor %}
+</fieldset>
+{% endif %}
+{% endblock %}

@@ -8,6 +8,8 @@ import json
 import re
 from hashlib import sha256
 
+from django.utils.translation import gettext as _
+
 from .client import UID, GrafanaError
 
 VARIABLE = re.compile(r"\$\{(\w+)(?::(\w+))?\}|\$(\w+)")
@@ -120,7 +122,7 @@ def query(target, default, values, period):
         or not UID.fullmatch(ds.get("uid") or "")
         or ds.get("type") not in TYPES
     ):
-        raise Unsupported
+        raise Unsupported(_("Missing, dynamic or unsupported data source."))
     plugin = ds["type"]
     ref = target.get("refId")
     if not ref or not UID.fullmatch(ref):
@@ -132,9 +134,11 @@ def query(target, default, values, period):
         "maxDataPoints": 800,
     }
     if plugin in ("mysql", "postgres", "mssql"):
+        if not (target.get("rawSql") or "").strip():
+            raise Unsupported(_("Empty SQL query."))
         sql = expand(target.get("rawSql"), values, plugin, period)
         if not re.match(r"\s*(SELECT|WITH)\b", sql, re.I):
-            raise Unsupported
+            raise Unsupported(_("Only SELECT or WITH queries are supported."))
         result.update(rawSql=sql, rawQuery=True, format=target.get("format", "table"))
     elif plugin in ("prometheus", "loki"):
         result["expr"] = expand(target.get("expr"), values, plugin, period)
@@ -161,7 +165,16 @@ def query(target, default, values, period):
     return result
 
 
-def build(uid, board):
+def period_seconds(payload):
+    if not any("expr" in q or "$__" in q.get("rawSql", "") for q in payload["queries"]):
+        return None
+    period = re.fullmatch(r"now-(\d{1,5})([smhdw])", payload["from"])
+    if not period or payload["to"] != "now" or not int(period[1]):
+        raise Unsupported(_("Use a saved relative period ending now."))
+    return int(period[1]) * {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}[period[2]]
+
+
+def build(uid, board, *, diagnostics=None):
     """Return a reviewable manifest. Its fingerprint binds the full executable plan."""
     if not UID.fullmatch(uid) or board.get("uid", uid) != uid:
         raise GrafanaError("Unexpected dashboard")
@@ -173,13 +186,22 @@ def build(uid, board):
     items = v2_panels(board) if "elements" in board else classic_panels(board.get("panels", []))
     result = {}
     skipped = 0
+    seen = set()
     for p in items:
         targets = [t for t in p.get("targets", []) if not t.get("hide")]
-        if not targets:
-            continue
         key = str(p.get("id", ""))
-        if not key.isdecimal() or len(key) > 10 or key in result:
+        title = p.get("title") or f"#{key}"
+        if not key and not targets:
+            continue
+        if not key.isdecimal() or len(key) > 10 or key in seen:
             raise Unsupported
+        seen.add(key)
+        if not targets:
+            if diagnostics is not None and p.get("type") != "row":
+                diagnostics.append(
+                    {"id": key, "title": title, "empty": True, "reason": _("No visible query.")}
+                )
+            continue
         try:
             queries = [query(t, p.get("datasource"), values, start) for t in targets]
             if (
@@ -187,12 +209,19 @@ def build(uid, board):
                 or len({t["refId"] for t in queries}) != len(queries)
                 or len({t["datasource"]["uid"] for t in queries}) != 1
             ):
-                raise Unsupported
-        except (Unsupported, TypeError, KeyError, ValueError):
+                raise Unsupported(_("Mixed sources, duplicate references or too many queries."))
+            payload = {"from": start, "to": end, "queries": queries}
+            period_seconds(payload)
+        except (TypeError, KeyError, ValueError, AttributeError) as exc:
             skipped += 1
+            if diagnostics is not None:
+                reason = (
+                    str(exc)
+                    if isinstance(exc, Unsupported) and exc.args
+                    else _("Unsupported query or unresolved variable.")
+                )
+                diagnostics.append({"id": key, "title": title, "reason": reason})
             continue
-        payload = {"from": start, "to": end, "queries": queries}
-        title = p.get("title") or f"#{key}"
         digest = sha256(
             json.dumps([uid, key, title, payload], sort_keys=True, allow_nan=False).encode()
         ).hexdigest()
@@ -206,13 +235,26 @@ def build(uid, board):
     return result, skipped
 
 
-def fetch(api, uid):
+def fetch(api, uid, *, diagnostics=None):
     if not UID.fullmatch(uid):
         raise GrafanaError("Invalid resource")
     doc = api.request("GET", f"dashboards/uid/{uid}")["dashboard"]
     if doc.get("uid") != uid:
         raise GrafanaError("Unexpected dashboard")
-    return build(uid, doc)
+    return build(uid, doc, diagnostics=diagnostics)
+
+
+def review(api, uid, approvals):
+    missing = []
+    items, skipped = fetch(api, uid, diagnostics=missing)
+    previous = approvals.get(uid, {})
+    counts = {"approved": 0, "changed": 0, "pending": 0, "skipped": skipped}
+    for key, row in items.items():
+        row["approved"] = previous.get(key) == row["digest"]
+        row["changed"] = key in previous and not row["approved"]
+        counts["approved" if row["approved"] else "changed" if row["changed"] else "pending"] += 1
+    removed = sorted(set(previous) - items.keys() - {p["id"] for p in missing})
+    return items, {"counts": counts, "excluded": missing, "removed": removed}
 
 
 def frames(response, payload):
