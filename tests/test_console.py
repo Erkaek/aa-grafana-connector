@@ -173,6 +173,90 @@ class AdminConsoleTests(PilotTestCase):
         record.refresh_from_db()
         self.assertFalse(record.reader or record.approvals)
 
+    @patch("grafana_connector.server.Grafana")
+    def test_viewer_with_default_grafana_alerting(self, api):
+        server = Server.objects.create(url=SITE["PUBLIC_URL"], org=1, active=True, sync=True)
+        client = api.return_value
+        client.request.return_value = {
+            "datasources:query": ["datasources:*", "datasources:uid:grafana"],
+            "datasources:read": ["datasources:*"],
+            "plugins.app:access": ["plugins:*"],
+            "alert.notifications.receivers:list": [""],
+            "notifications.alerting.grafana.app/configs:get": ["configs:*"],
+            "notifications.alerting.grafana.app/routingtrees:get": [
+                "notifications.alerting.grafana.app/routingtrees:uid:user-defined"
+            ],
+            "rules.alerting.grafana.app/configs:get": ["rules-configs:*"],
+        }
+        page = self.client.post(
+            self.setup,
+            {"revision": str(server.revision), "_reader": "Save", "reader": "viewer-test"},
+        )
+        self.assertRedirects(page, self.setup, fetch_redirect_response=False)
+        server.refresh_from_db()
+        self.assertTrue(server.reader)
+        self.assertNotIn("viewer-test", server.reader)
+        client.check_org.assert_called_once_with()
+        client.request.assert_called_once_with("GET", "access-control/user/permissions")
+        self.assertContains(self.client.get(self.setup), "Reader configured")
+
+    @patch("grafana_connector.server.Grafana")
+    def test_reader_rejects_writes_and_unknown_actions_without_changing_settings(self, api):
+        existing = Server.objects.create(
+            url=SITE["PUBLIC_URL"],
+            org=1,
+            active=True,
+            sync=True,
+            reader="previous",
+            approvals={"a": {"7": "digest"}},
+        )
+        fields = {"revision": str(existing.revision), "_reader": "Save", "reader": "rejected-test"}
+        for action in (
+            "alert.notifications.receivers:create",
+            "alert.notifications.receivers:delete",
+            "alert.notifications.receivers:test",
+            "notifications.alerting.grafana.app/configs:update",
+            "rules.alerting.grafana.app/configs:patch",
+            "unknown:get",
+            "unknown:list",
+            "datasources:write",
+            "dashboards:write",
+            "*",
+        ):
+            with self.subTest(action=action):
+                api.return_value.request.return_value = {
+                    "datasources:query": ["datasources:*"],
+                    "alert.notifications.receivers:list": [""],
+                    action: ["*"],
+                }
+                page = self.client.post(self.setup, fields)
+                self.assertContains(page, "must have no write permissions")
+                self.assertNotContains(page, fields["reader"])
+        unchanged = Server.objects.get()
+        self.assertEqual(unchanged.revision, existing.revision)
+        self.assertEqual(unchanged.reader, existing.reader)
+        self.assertEqual(unchanged.approvals, existing.approvals)
+
+    @patch("grafana_connector.server.Grafana")
+    def test_reader_requires_real_query_scopes(self, api):
+        server = Server.objects.create(url=SITE["PUBLIC_URL"], org=1, active=True, sync=True)
+        fields = {"revision": str(server.revision), "_reader": "Save", "reader": "invalid-test"}
+        for scopes in (None, [], [" "], [None], True, "datasources:*", {"a": "b"}):
+            with self.subTest(scopes=scopes):
+                api.return_value.request.return_value = {
+                    "datasources:query": scopes,
+                    "alert.notifications.receivers:list": [""],
+                }
+                self.assertContains(
+                    self.client.post(self.setup, fields), "must have no write permissions"
+                )
+        for rights in (None, [], {"alert.notifications.receivers:list": [""]}):
+            api.return_value.request.return_value = rights
+            self.assertContains(
+                self.client.post(self.setup, fields), "must have no write permissions"
+            )
+        self.assertFalse(Server.objects.get().reader)
+
     @patch("grafana_connector.reading.Grafana")
     def test_review_binds_panel_definition_and_revision(self, api):
         record = Server.objects.create(

@@ -41,7 +41,7 @@ Schedule `python manage.py grafana_sync --apply --if-connected` once a minute. I
 
 ### Protected reading
 
-Use a second service token with organization read and source query permissions and no write access. Enter it under **Server**, then review the saved queries per dashboard in **Sources**. Select only results safe for every assigned reader, including raw columns hidden by Grafana. A changed request requires approval again. No user or group receives a source grant.
+Use a separate [service account](https://grafana.com/docs/grafana/latest/administration/service-accounts/) with organization read and source query permissions and no write access. Grafana 13.3.1's default **Viewer** role works for this service account, including with default alerting. Keep member roles at **None** and restrict the reader to the required sources where supported. Generate the reader token in Grafana. Enter it under **Server**, then review the saved queries per dashboard in **Sources**. Select only results safe for every assigned reader, including raw columns hidden by Grafana. A changed request requires approval again. No user or group receives a source grant.
 
 Members open the original dashboard in Grafana. Install the [private query fallback](docs/native.md) on the Grafana reverse proxy. It handles denied panel queries only. It checks the Grafana session, AA grants, team membership and saved query before returning native frames. Saved filters and time restrictions apply. Direct data-source access stays disabled for the member. Read [security and limitations](SECURITY.md) before enabling it.
 

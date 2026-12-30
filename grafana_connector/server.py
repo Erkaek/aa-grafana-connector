@@ -20,6 +20,35 @@ from .client import Grafana, GrafanaError
 from .models import Server
 from .sync import STATUS_KEY
 
+# Grafana Viewer includes four alerting reads without the usual ":read" suffix.
+# Keep these exact names. A generic ":get" or ":list" rule would trust other APIs.
+READER_ACTIONS = frozenset(
+    {
+        "datasources:query",
+        "plugins.app:access",
+        "alert.notifications.receivers:list",
+        "notifications.alerting.grafana.app/configs:get",
+        "notifications.alerting.grafana.app/routingtrees:get",
+        "rules.alerting.grafana.app/configs:get",
+    }
+)
+
+
+def reader_permissions_valid(rights):
+    """Check effective permissions rather than trusting a role name."""
+    if not isinstance(rights, dict):
+        return False
+    scopes = rights.get("datasources:query")
+    return (
+        isinstance(scopes, list)
+        and bool(scopes)
+        and all(isinstance(scope, str) and scope.strip() for scope in scopes)
+        and all(
+            isinstance(action, str) and (action.endswith(":read") or action in READER_ACTIONS)
+            for action in rights
+        )
+    )
+
 
 def require_superuser(user):
     if not (user.is_active and user.is_staff and user.is_superuser and conf.configured_site()):
@@ -84,15 +113,7 @@ def save_server(user, action, data):
         api = reader_client(old)
         api.check_org()
         rights = api.request("GET", "access-control/user/permissions")
-        if (
-            not isinstance(rights, dict)
-            or not rights.get("datasources:query")
-            or any(
-                not action.endswith(":read")
-                and action not in ("datasources:query", "plugins.app:access")
-                for action in rights
-            )
-        ):
+        if not reader_permissions_valid(rights):
             raise ValidationError(
                 _("The reader needs query access and must have no write permissions.")
             )

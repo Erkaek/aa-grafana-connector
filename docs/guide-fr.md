@@ -42,7 +42,9 @@ La première attribution génère un profil technique réutilisable par ressourc
 
 Si des tableaux partagent une source, donner à un membre le droit de l’interroger peut lui permettre de lire d’autres données. La consultation se fait directement dans Grafana. L’administrateur valide les requêtes une fois dans Alliance Auth. L’installation nécessite le [relais privé pour les panneaux](native.md) sur le serveur Grafana. Conservez le rôle d’organisation `None` et vérifiez que les membres ne disposent d’aucun accès direct aux sources.
 
-1. Dans **Serveur**, une fois la synchronisation activée, enregistrez le jeton d’un compte de service distinct, limité à la lecture de l’organisation et aux requêtes sur les sources nécessaires. Le jeton est chiffré. Il reste sur le serveur.
+Sur Grafana 13.3.1, le rôle **Viewer** convient au compte de service dédié à la lecture avec les alertes par défaut. Gardez le rôle **None** pour les membres. Dans les éditions qui le permettent, limitez le lecteur aux seules sources nécessaires. Un jeton hérite des droits du compte de service et doit rester confidentiel.
+
+1. Dans la bonne organisation Grafana, ouvrez **Administration → Users and access → Service accounts**. Créez un [compte de service](https://grafana.com/docs/grafana/latest/administration/service-accounts/) distinct, par exemple *AA Grafana Reader*. Choisissez **Viewer**, puis **Add service account token** et **Generate token**. Dans Alliance Auth, activez la synchronisation sur **Serveur**, collez le jeton dans le champ de lecture et cliquez sur **Vérifier et enregistrer le jeton**. Vérifiez que **Lecture configurée** apparaît. Le jeton est chiffré sur le serveur. Ne partagez jamais sa valeur.
 2. Dans **Sources**, choisissez un tableau, ouvrez **Vérifier les requêtes enregistrées** et sélectionnez les panneaux. Vérifiez toutes les colonnes renvoyées, y compris les colonnes masquées et les valeurs avant transformation. Une modification de la requête, du panneau ou de la période peut nécessiter une nouvelle validation.
 3. Attribuez le tableau ou son dossier dans **Accès**. Les droits individuels et ceux des groupes déterminent automatiquement qui peut lire les résultats. Aucune permission supplémentaire sur les sources n’est attribuée aux membres.
 4. Le membre ouvre le lien du tableau dans Grafana ou utilise **Ouvrir Grafana** depuis Alliance Auth. Grafana affiche les graphiques et applique les transformations. Une fois le dernier droit retiré, le relais refuse les nouvelles lectures. La synchronisation suivante met aussi à jour la navigation dans Grafana.
@@ -184,6 +186,7 @@ Vous pouvez aussi utiliser [Celery Beat](../README.md#installation) et activer `
 | Symptôme | Contrôle |
 | --- | --- |
 | Carte absente | Vérifiez le personnage principal, la permission de connexion et `ENABLED`. |
+| Jeton de lecture refusé | Vérifiez l’organisation, l’expiration, le droit de requête et l’absence de droits d’écriture. Pour Grafana 13.3.1 avec les alertes par défaut, utilisez la version 0.4.0rc3 ou ultérieure du connecteur. |
 | Catalogue vide | Contrôlez le jeton, l’organisation et les droits de lecture des dossiers et tableaux. |
 | Retour de connexion incorrect | Comparez `root_url`, `PUBLIC_URL` et l’adresse du client OAuth. Vérifiez HTTPS et le proxy inverse. |
 | Connexion en attente | Terminez la première connexion, vérifiez le planificateur et exécutez la simulation. |

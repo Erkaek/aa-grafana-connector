@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0rc3
+
+- Accept the four read-only alerting actions returned by the Grafana 13.3.1 Viewer role. Keep rejecting write actions, unrelated list/get actions and absent or malformed data-source query scopes.
+- Cover the reader setup form with regression tests. No migration or member permission changes.
+
 ## 0.4.0rc2
 
 - Reuse the host admin's forms, tables, submit row, deletion confirmation and theme. Remove inline style blocks and custom icons. Load a small layout stylesheet only for active catalogs.
