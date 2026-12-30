@@ -1,1 +1,131 @@
-# aa-grafana-connector
+# AA Grafana Connector
+
+Give Alliance Auth members a **Grafana** card in **Services**. Admins can group dashboards and folders under a named access profile and assign one native Alliance Auth permission to a group, a state or an individual.
+
+[Guide en français](docs/guide-fr.md) · [Security and limitations](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+## Access model
+
+| In Alliance Auth | In Grafana |
+| --- | --- |
+| Can connect to Grafana | The member can opt in from Services and sign in through Generic OAuth with PKCE. |
+| Access profile, for example Logistics | A dedicated team, created on the first write sync with an enabled rule. |
+| Dashboard or folder rule | View or Edit permission for that team only. |
+| Permission removed | Membership is removed on reconciliation if no other assignment provides it. |
+| Disconnected or deleted account | Sign-in through the connector stops. Reconciliation removes managed memberships and retains the Grafana account. |
+
+Membership is computed using Django's `has_perm`, including the Alliance Auth state backend. No group or dashboard database is copied. A generated opaque identifier and a synthetic `@grafana.invalid` address keep identities separate from local logins. Existing Grafana accounts are **never matched by character name or real email**, even if they belong to the same person. An AA superuser has all permissions once connected.
+
+**Scope matters.** A new user receives the organization role `None`. A dashboard permission does not automatically allow queries against its data sources. On a server without per-source permissions, panels may show access errors. Check [Grafana data source security](https://grafana.com/docs/grafana/latest/administration/data-source-management/) before rolling out. This connector never grants the Viewer organization role, permissions to data sources or server admin rights.
+
+## Installation
+
+This release candidate targets self-hosted **Alliance Auth 5.7**, Django 5.2, Redis and Grafana with the individual team permission API. Integration tested on Python 3.12, AA 5.7.1, Django 5.2.20 and Grafana 13.3.1. Use one organization and a **dedicated** Generic OAuth provider. Back up your settings and databases. Keep a working local Grafana administrator session in a separate browser.
+
+1. In the Alliance Auth virtual environment, install a reviewed Git revision. For production, replace `main` with a commit SHA.
+
+```sh
+python -m pip install "aa-grafana-connector @ git+https://github.com/Erkaek/aa-grafana-connector.git@main"
+```
+
+2. Create a dedicated Grafana service account in the target organization and store its token in a file readable only by the AA service. See [the required actions](SECURITY.md). Do not use a personal login. Set the following in `local.py`. If Django OAuth Toolkit is already configured, add the new scope to the current configuration and preserve settings for existing clients. Register each app once.
+
+```python
+from pathlib import Path
+
+INSTALLED_APPS += ["oauth2_provider", "grafana_connector"]
+APPS_WITH_PUBLIC_VIEWS = [*globals().get("APPS_WITH_PUBLIC_VIEWS", []), "grafana_connector_api"]
+OAUTH2_PROVIDER = {
+    "SCOPES": {"grafana": "Connect to Grafana"},
+    "PKCE_REQUIRED": True,
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 300,
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 600,
+}
+GRAFANA_CONNECTOR = {
+    "PUBLIC_URL": "https://grafana.example.org",
+    "API_URL": "https://grafana.example.org",
+    "ORG_ID": 1,
+    "CLIENT_ID": "aa-grafana",
+    "TOKEN": Path("/etc/allianceauth/grafana.token").read_text().strip(),
+    "ENABLED": False,
+    "APPLY": False,
+    "AUTO_SYNC": False,
+}
+```
+
+Only the two OAuth machine endpoints are excluded from AA browser login. They still require a valid OAuth grant or bearer token. Use HTTPS. Plain HTTP is accepted only on loopback. Keep the public URL identical to Grafana's root URL without its trailing slash. The optional API URL can point to the local listener.
+
+3. Run these commands from the AA project directory. The private file must be new. Copy its contents to the Grafana server through a protected channel. DOT hashes the database copy at creation.
+
+```sh
+python manage.py check
+python manage.py migrate oauth2_provider
+python manage.py migrate grafana_connector
+python manage.py grafana_setup --secret-file /secure/path/new-client.secret
+python manage.py grafana_sync
+```
+
+4. Configure [Grafana Generic OAuth](https://grafana.com/docs/grafana/latest/setup-grafana/configure-access/configure-authentication/generic-oauth/). Adapt the public URLs and secret path. Preserve the existing local login and leave insecure email lookup disabled. The example uses the default organization, ID 1. The token, auto-assigned organization and connector must all point to the same organization.
+
+```ini
+[server]
+root_url = https://grafana.example.org/
+
+[auth.generic_oauth]
+enabled = true
+name = Alliance Auth
+allow_sign_up = true
+auto_login = false
+client_id = aa-grafana
+client_secret = $__file{/secure/path/new-client.secret}
+scopes = grafana
+use_pkce = true
+use_refresh_token = false
+auth_url = https://auth.example.org/grafana-connector/authorize/
+token_url = https://auth.example.org/grafana-connector/oauth/token/
+api_url = https://auth.example.org/grafana-connector/oauth/userinfo/
+login_attribute_path = login
+name_attribute_path = name
+email_attribute_path = email
+role_attribute_path = role
+role_attribute_strict = true
+allow_assign_grafana_admin = false
+```
+
+5. Reload Grafana and AA using your normal deployment procedure. Confirm the local administrator can still log in. Set `ENABLED=True` to allow sign-in. Keep `APPLY=False` for preview. Enabling OAuth allows account creation even in preview. Set `APPLY=True` only after reviewing `python manage.py grafana_sync`. Reload AA processes when settings change.
+
+6. **Schedule reconciliation**. Either run `python manage.py grafana_sync --apply` every minute as the AA user or use Celery Beat with the following entry in `local.py`. For Celery, set `AUTO_SYNC=True` to request earlier updates on service and permission changes. Restart web, workers and Beat. Schedule `python manage.py cleartokens` daily with retention agreed for all DOT clients.
+
+```python
+CELERYBEAT_SCHEDULE["grafana_connector_sync"] = {
+    "task": "grafana_connector.tasks.sync",
+    "schedule": 60.0,
+}
+```
+
+## First profile
+
+1. Open **Admin → Grafana → Access profiles** and create *Logistics*. This creates a permission named *Grafana | Logistics*.
+2. Open **Dashboard and folder access**. Choose the profile, a resource from the live catalog and **View**. Add a second rule for any resource needing **Edit**.
+3. In the regular AA group, user or state editor, grant **Can connect to Grafana** and **Grafana | Logistics**. Use an ordinary pilot for testing. Profiles are additive and folder rights are inherited.
+4. Sign in as that pilot in a separate browser, open **Services → Grafana → Connect**, then wait for the next sync and refresh Grafana. Check an allowed dashboard, a forbidden one and a real panel query. Remove the profile permission and verify access disappears.
+5. To change the target, disable the old rule and create another. Reuse disabled rules for the same pair. The connector keeps references for safe revocation. Never repurpose its teams manually.
+
+## Maintenance and removal
+
+Monitor command exit status or Celery errors. A failed request can leave earlier grants in place until the next successful run. On an incident, prevent new sign-ins, remove the affected managed team access in Grafana if necessary and verify effective rights. Revocation does not close an existing Grafana session.
+
+To retire the service, set `ENABLED=False`, keep `APPLY=True` temporarily, reload AA and run `grafana_sync --apply` followed by `grafana_sync`. Verify no remaining actions or errors. Disable the scheduler and the dedicated OAuth provider, revoke the service token and remove the app from settings. Preserve the mapping tables for recovery. Never uninstall a shared OAuth provider used by other services.
+
+## Development
+
+```sh
+python -m pip install -e '.[test]'
+python -m django test tests --settings=tests.settings
+python -m django makemigrations grafana_connector --check --dry-run --settings=tests.settings
+ruff check .
+ruff format --check .
+python -m build
+```
+
+Tests use an isolated SQLite database, in-memory broker and mocked external APIs. The implementation uses [AA service hooks](https://allianceauth.readthedocs.io/en/latest/development/custom/integrating-services.html), Django permissions and [Django OAuth Toolkit](https://django-oauth-toolkit.readthedocs.io/). The package is distributed under the MIT license.

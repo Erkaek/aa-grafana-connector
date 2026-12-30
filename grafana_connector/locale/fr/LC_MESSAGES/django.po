@@ -1,0 +1,101 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: aa-grafana-connector\n"
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "User"
+msgstr "Utilisateur"
+
+msgid "Enabled"
+msgstr "Activé"
+
+msgid "Service connection"
+msgstr "Connexion au service"
+
+msgid "Service connections"
+msgstr "Connexions au service"
+
+msgid "Access profile"
+msgstr "Profil d’accès"
+
+msgid "Access profiles"
+msgstr "Profils d’accès"
+
+msgid "Alliance Auth permission"
+msgstr "Permission Alliance Auth"
+
+msgid "Dashboard"
+msgstr "Tableau de bord"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "View"
+msgstr "Lecture"
+
+msgid "Edit"
+msgstr "Modification"
+
+msgid "Resource type"
+msgstr "Type de ressource"
+
+msgid "Access"
+msgstr "Accès"
+
+msgid "Disable to revoke this grant at the next sync."
+msgstr ""
+"Décochez cette case pour retirer ce droit à la prochaine synchronisation."
+
+msgid "Dashboard or folder access"
+msgstr "Accès à un tableau ou à un dossier"
+
+msgid "Dashboard and folder access"
+msgstr "Accès aux tableaux et dossiers"
+
+msgid "Dashboard or folder"
+msgstr "Tableau de bord ou dossier"
+
+msgid "Grafana catalog unavailable. Check the URL, token and organization."
+msgstr ""
+"Catalogue Grafana indisponible. Vérifiez l’adresse, le jeton et "
+"l’organisation."
+
+msgid "This rule already exists. Edit or reactivate it."
+msgstr "Cette règle existe déjà. Modifiez-la ou réactivez-la."
+
+msgid "Disconnected. Managed access will be removed on the next sync."
+msgstr ""
+"Connexion désactivée. Les accès gérés seront retirés à la prochaine "
+"synchronisation."
+
+msgid "Dashboards and folders"
+msgstr "Tableaux de bord et dossiers"
+
+msgid "Waiting for first login and sync"
+msgstr "En attente de la première connexion et de la synchronisation"
+
+msgid "No access profile assigned"
+msgstr "Aucun profil d’accès attribué"
+
+msgid "Open Grafana"
+msgstr "Ouvrir Grafana"
+
+msgid "Connect"
+msgstr "Connecter"
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid ""
+"Assign this profile and Can connect to Grafana to users, groups or states. "
+"Choose dashboards and folders under Dashboard and folder access."
+msgstr ""
+"Attribuez ce profil et la permission « Can connect to Grafana » aux "
+"utilisateurs, groupes ou états concernés. Choisissez les ressources dans « "
+"Accès aux tableaux et dossiers »."
+
+msgid "Synchronization"
+msgstr "Synchronisation"

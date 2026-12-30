@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aa-grafana-connector"
+dynamic = ["version"]
+description = "Connect Grafana to Alliance Auth Services and manage dashboard access with native permissions"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "AA Grafana Connector contributors" }]
+requires-python = ">=3.11"
+dependencies = [
+  "allianceauth>=5.7,<6",
+  "Django>=5.2,<6",
+  "django-oauth-toolkit>=3.4,<4",
+  "requests>=2.32,<3",
+]
+[project.optional-dependencies]
+test = ["ruff>=0.11", "coverage", "build"]
+[project.urls]
+Homepage = "https://github.com/Erkaek/aa-grafana-connector"
+Issues = "https://github.com/Erkaek/aa-grafana-connector/issues"
+
+[tool.setuptools.dynamic]
+version = {attr = "grafana_connector.__version__"}
+[tool.setuptools.packages.find]
+include = ["grafana_connector*"]
+[tool.setuptools.package-data]
+grafana_connector = ["templates/**/*.html", "locale/*/LC_MESSAGES/*"]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*.py" = ["E", "I"]
+"tests/settings.py" = ["F403","F405"]

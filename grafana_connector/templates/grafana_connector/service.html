@@ -1,0 +1,27 @@
+{% extends "services/services_ctrl_base.html" %}
+{% load i18n %}
+{% block title %}<i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i> Grafana{% endblock %}
+{% block url %}{% translate "Dashboards and folders" %}{% endblock %}
+{% block user %}
+  {% if account and not account.grafana_id %}{% translate "Waiting for first login and sync" %}
+  {% elif account %}{{ username }}{% endif %}
+{% endblock %}
+{% block extra %}
+  {% for profile in profiles %}<span class="badge text-bg-secondary">{{ profile.name }}</span> {% empty %}
+    <small class="text-body-secondary">{% translate "No access profile assigned" %}</small>
+  {% endfor %}
+{% endblock %}
+{% block controls %}
+  {% if access %}
+    <form class="d-inline" method="post" action="{% url 'grafana_connector:connect' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary btn-sm" type="submit">{% if account %}{% translate "Open Grafana" %}{% else %}{% translate "Connect" %}{% endif %}</button>
+    </form>
+  {% endif %}
+  {% if account %}
+    <form class="d-inline" method="post" action="{% url 'grafana_connector:disconnect' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger btn-sm" type="submit">{% translate "Disconnect" %}</button>
+    </form>
+  {% endif %}
+{% endblock %}
