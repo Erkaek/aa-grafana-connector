@@ -29,6 +29,7 @@ GRAFANA_CONNECTOR = {
     "AUTO_SYNC": False,
     "SETUP": {
         "PUBLIC_URL": "https://grafana.example.org",
+        "API_URL": "http://127.0.0.1:3000",
         "ORG_ID": 1,
         "TOKEN": Path("/etc/allianceauth/grafana.token").read_text().strip(),
         "READER_KEY": Path("/etc/allianceauth/grafana-reader.key").read_bytes().strip(),
@@ -42,11 +43,17 @@ Schedule `python manage.py grafana_sync --apply --if-connected` once a minute. I
 
 Use a second service token with organization read and source query permissions and no write access. Enter it under **Server**, then review the saved queries per dashboard in **Sources**. Select only results safe for every assigned reader, including raw columns hidden by Grafana. A changed request requires approval again. No user or group receives a source grant.
 
-In **My dashboards → Protected reading**, a linked member can request an approved result as a value or table with the saved filters. AA checks active grants, inherited folder rights, the linked identity, Grafana team and live permission. The browser supplies a panel ID only. This view does not change rendering or permissions inside Grafana. Read [security and limitations](SECURITY.md) before enabling it.
+Members open the original dashboard in Grafana. Install the [private query fallback](docs/native.md) on the Grafana reverse proxy. It handles denied panel queries only. It checks the Grafana session, AA grants, team membership and saved query before returning native frames. Saved filters and time restrictions apply. Direct data-source access stays disabled for the member. Read [security and limitations](SECURITY.md) before enabling it.
 
-### Upgrade from 0.1 or 0.2
+### Delete a managed account
 
-Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and reload the AA web and task processes. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
+With interactive setup active and synchronized, an AA superuser opens **Accounts → account → Delete Grafana account**. Confirm the numeric Grafana ID and enter Grafana server administrator credentials for this operation. The connector does not save these credentials. The [Grafana Admin API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/admin/) requires Basic authentication. A service token is insufficient.
+
+The connector checks the bound OAuth identity, single organization and unprivileged role, deletes the remote account and checks that it is gone before removing the link and its dedicated OAuth credentials. Failed checks retain the link. The AA user and assignments remain. Revoke the service permission as well to prevent a new opt-in. No bulk deletion or automatic account deletion occurs.
+
+### Upgrade from 0.1, 0.2 or 0.3
+
+Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and reload the AA web and task processes. For 0.3 installations, install the private query fallback before switching away from the previous AA reader. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
 
 ## Access model
 
@@ -56,11 +63,11 @@ Back up the AA database and configuration, install the new package, run `python 
 | Access profile, for example Logistics | A dedicated team, created on the first write sync with an enabled rule. |
 | Dashboard or folder rule | View or Edit permission for that team only. |
 | Permission removed | Membership is removed on reconciliation if no other assignment provides it. |
-| Disconnected or deleted account | Sign-in through the connector stops. Reconciliation removes managed memberships and retains the Grafana account. |
+| Service disconnected or AA user deleted | Sign-in through the connector stops. Reconciliation removes managed memberships and retains the Grafana account. |
 
 Membership is computed using Django's `has_perm`, including the Alliance Auth state backend. No group or dashboard database is copied. A generated opaque identifier and a synthetic `@grafana.invalid` address keep identities separate from local logins. Existing Grafana accounts are **never matched by character name or real email**, even if they belong to the same person. An AA superuser has all permissions once connected.
 
-**Scope matters.** A new user receives the organization role `None`. A dashboard permission does not automatically allow queries against its data sources. On a server without per-source permissions, panels may show access errors. Check [Grafana data source security](https://grafana.com/docs/grafana/latest/administration/data-source-management/) before rolling out. This connector never grants the Viewer organization role, permissions to data sources or server admin rights.
+**Scope matters.** A new user receives the organization role `None`. A dashboard permission does not automatically allow queries against its data sources. Use the [private query fallback](docs/native.md) for approved panels on shared sources. Check [Grafana data source security](https://grafana.com/docs/grafana/latest/administration/data-source-management/) before rolling out. This connector never grants the Viewer organization role, permissions to data sources or server admin rights.
 
 ## Installation
 

@@ -1,7 +1,7 @@
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from . import portal, reading, views
+from . import portal, views
 
 app_name = "grafana_connector"
 routes = [
@@ -14,7 +14,6 @@ routes = [
         ),
         name="manage",
     ),
-    path("results/<slug:uid>/", reading.results, name="results"),
     path("connect/", views.connect, name="connect"),
     path("disconnect/", views.disconnect, name="disconnect"),
     path("authorize/", views.Authorize.as_view(), name="authorize"),

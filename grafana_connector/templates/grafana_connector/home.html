@@ -26,8 +26,7 @@
         <span class="gc-chip">{% if item.effective == 'Edit' %}{% translate "Can edit" %}{% elif item.effective %}{% translate "Read only" %}{% else %}{% translate "AA superuser" %}{% endif %}</span></div>
       <h2>{{ item.title }}</h2><div class="gc-caption">{{ item.path }}</div>
       {% for row in item.owners %}<div class="gc-caption">{{ row.name }}{% if row.profile %} · {{ row.profile }}{% endif %}{% if row.via %} · {{ row.via }}{% endif %}</div>{% endfor %}
-      {% if account.grafana_id and item.protected %}<a class="btn btn-sm btn-primary mt-auto" href="{% url 'grafana_connector:results' item.uid %}"><i class="fa-solid fa-lock me-1"></i>{% translate "Protected reading" %}</a>{% endif %}
-      {% if account.grafana_id %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="mt-auto">{% translate "Open Grafana" %} ↗</a>{% endif %}
+      {% if account.grafana_id %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary mt-auto">{% translate "Open Grafana" %} ↗</a>{% endif %}
     </article>
   {% empty %}{% if not error %}<div class="gc-card p-4">{% translate "No dashboard has been assigned to you in Alliance Auth." %}</div>{% endif %}
   {% endfor %}

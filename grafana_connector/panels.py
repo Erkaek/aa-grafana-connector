@@ -216,38 +216,43 @@ def fetch(api, uid):
 
 
 def frames(response, payload):
-    """Keep scalar values and field names, excluding SQL, labels, links, metadata and errors."""
-    result = []
-    left = 15000
+    """Return bounded native frames without plugin metadata, SQL, links or errors."""
+    results = {}
+    remaining = 100000
+    count = 0
     for q in payload["queries"]:
-        block = response["results"][q["refId"]]
+        ref = q["refId"]
+        block = response["results"][ref]
         if block.get("error") or block.get("status", 200) != 200:
             raise GrafanaError("Panel unavailable")
+        frames = []
         for frame in block.get("frames", []):
+            schema = frame["schema"]
+            fields = schema["fields"]
             columns = frame["data"]["values"]
-            fields = frame["schema"]["fields"]
-            if not fields or not columns:
+            count += 1
+            if not fields and not columns:
                 continue
-            if len(fields) != len(columns) or len(fields) > 80 or len(result) >= 80:
+            if not fields or len(fields) != len(columns) or len(fields) > 160 or count > 200:
                 raise GrafanaError("Unsupported data frame")
-            names = [str(f["name"])[:180] for f in fields]
-            rows = []
-            for row in zip(*columns, strict=True):
-                if left < len(fields):
-                    break
-                rows.append(
-                    [
-                        v
-                        if type(v) in (float, int, bool)
-                        else v[:4096]
-                        if isinstance(v, str)
-                        else None
-                        for v in row
-                    ]
-                )
-                left -= len(fields)
-            result.append({"names": names, "rows": rows, "limited": len(rows) < len(columns[0])})
-            if left < len(fields):
-                result[-1]["limited"] = True
-                return result
-    return result
+            remaining -= len(columns) * len(columns[0])
+            if remaining < 0:
+                raise GrafanaError("Panel too large")
+            safe = {"refId": ref, "fields": []}
+            if isinstance(schema.get("name"), str):
+                safe["name"] = schema["name"]
+            for field, column in zip(fields, columns, strict=True):
+                if (
+                    not isinstance(column, list)
+                    or len(column) != len(columns[0])
+                    or any(v is not None and type(v) not in (str, int, float, bool) for v in column)
+                ):
+                    raise GrafanaError("Unsupported data frame")
+                item = {"name": field["name"], "type": field["type"]}
+                labels = field.get("labels")
+                if labels and all(isinstance(v, str) for v in labels.values()):
+                    item["labels"] = labels
+                safe["fields"].append(item)
+            frames.append({"schema": safe, "data": {"values": columns}})
+        results[ref] = {"status": 200, "frames": frames}
+    return {"results": results}

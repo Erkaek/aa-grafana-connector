@@ -528,18 +528,6 @@ msgstr ""
 msgid "Confirm pause"
 msgstr "Confirmer la pause"
 
-msgid "Protected reading in Alliance Auth"
-msgstr "Lecture protégée dans Alliance Auth"
-
-msgid ""
-"Members can read results of approved panel queries through Alliance Auth. "
-"Direct source access stays disabled. Dashboard and folder assignments "
-"determine who can read the results."
-msgstr ""
-"Les membres consultent dans Alliance Auth les résultats des panneaux "
-"validés. Les droits sur les tableaux et les dossiers déterminent qui peut "
-"les lire, sans ouvrir l’accès direct aux sources."
-
 msgid ""
 "Connect the server with synchronization enabled before setting up the "
 "reader."
@@ -686,3 +674,89 @@ msgid "Leave unchecked for the catalog only. You can enable sync later."
 msgstr ""
 "Laissez cette case vide pour consulter le catalogue seul. Vous pourrez "
 "activer la synchronisation plus tard."
+
+msgid "Protected reading in Grafana"
+msgstr "Lecture protégée dans Grafana"
+
+msgid ""
+"Members open dashboards in Grafana. Your assignments automatically control "
+"who can read approved panels, without granting direct access to shared "
+"sources."
+msgstr ""
+"Les membres consultent les tableaux dans Grafana. Vos attributions "
+"déterminent automatiquement qui peut voir les panneaux validés, sans ouvrir "
+"l’accès direct aux sources partagées."
+
+msgid ""
+"Grafana uses the saved filters. Queries that depend on time must use the "
+"saved relative period. Modified selections are blocked."
+msgstr ""
+"Grafana utilise les filtres enregistrés. Pour les requêtes qui dépendent du "
+"temps, gardez la période relative enregistrée. Les autres sélections sont "
+"bloquées."
+
+msgid "Delete Grafana account"
+msgstr "Supprimer le compte Grafana"
+
+msgid ""
+"This permanently deletes the managed Grafana account and its link. The "
+"Alliance Auth account and group memberships stay intact."
+msgstr ""
+"Le compte Grafana et sa liaison seront supprimés définitivement. Le compte "
+"Alliance Auth et ses groupes seront conservés."
+
+msgid ""
+"To prevent a new connection, also revoke the member’s Grafana service "
+"permission, including any inherited permissions."
+msgstr ""
+"Pour empêcher le membre de se reconnecter, retirez aussi son droit de "
+"connexion à Grafana, y compris les droits hérités."
+
+msgid "Grafana server administrator"
+msgstr "Administrateur du serveur Grafana"
+
+msgid "These credentials are used once and never saved by the connector."
+msgstr ""
+"Le connecteur utilise ces identifiants une seule fois et ne les enregistre "
+"pas."
+
+msgid "Administrator login"
+msgstr "Identifiant administrateur"
+
+msgid "Password"
+msgstr "Mot de passe"
+
+msgid "Enter ID %(number)s to confirm deletion"
+msgstr "Saisissez le numéro %(number)s pour confirmer la suppression"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Permanently delete"
+msgstr "Supprimer définitivement"
+
+msgid ""
+"Deletion requires a connected server, active synchronization and a verified "
+"Grafana ID."
+msgstr ""
+"Pour supprimer ce compte, connectez le serveur et activez la "
+"synchronisation. Le numéro du compte Grafana doit être vérifié."
+
+msgid "Back to account"
+msgstr "Retour à la fiche"
+
+msgid "Synchronization in progress. Try again shortly."
+msgstr "Synchronisation en cours. Réessayez dans quelques instants."
+
+msgid ""
+"Deletion not confirmed. The link was kept. Check the ID, server "
+"administrator credentials and account in Grafana before trying again."
+msgstr ""
+"Suppression non confirmée. La liaison a été conservée. Vérifiez le numéro, "
+"les identifiants administrateur et le compte dans Grafana avant de "
+"réessayer."
+
+msgid "Grafana account and link deleted. The Alliance Auth account was kept."
+msgstr ""
+"Le compte Grafana et sa liaison ont été supprimés. Le compte Alliance Auth a"
+" été conservé."

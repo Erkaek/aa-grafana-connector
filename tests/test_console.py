@@ -5,10 +5,10 @@ from cryptography.fernet import Fernet
 from django.contrib.auth.models import Group, Permission, User
 from django.core.cache import cache
 from django.core.management import call_command
-from django.test import Client, SimpleTestCase, override_settings
+from django.test import Client, RequestFactory, SimpleTestCase, override_settings
 from django.urls import reverse
 
-from grafana_connector import conf, panels
+from grafana_connector import conf, native, panels
 from grafana_connector.models import Account, Grant, Server
 from grafana_connector.server import reader_client
 
@@ -196,9 +196,29 @@ class ProtectedReadingTests(PilotTestCase):
             reader="opaque",
             approvals={"a": {"7": self.item["digest"]}, "b": {"7": "other"}},
         )
-        self.url = reverse("grafana_connector:results", args=["a"])
-        a = patch("grafana_connector.reading.Grafana")
-        b = patch("grafana_connector.reading.reader_client")
+        self.headers = {
+            "Origin": SITE["PUBLIC_URL"],
+            "X-Grafana-Org-Id": "1",
+            "X-Dashboard-Uid": "a",
+            "X-Panel-Id": "7",
+            "Cookie": "grafana_session=" + "a" * 32,
+        }
+        c = patch("requests.Session.get")
+        self.addCleanup(c.stop)
+        self.identity = c.start().return_value
+        self.identity.status_code = 200
+        self.identity.json.return_value = {
+            "id": 24,
+            "orgId": 1,
+            "isGrafanaAdmin": False,
+            "isDisabled": False,
+            "isExternallySynced": True,
+            "authLabels": ["Generic OAuth"],
+            "email": self.account.email,
+            "login": self.account.login,
+        }
+        a = patch("grafana_connector.native.Grafana")
+        b = patch("grafana_connector.native.reader_client")
         self.addCleanup(a.stop)
         self.addCleanup(b.stop)
         self.api = a.start().return_value
@@ -224,7 +244,13 @@ class ProtectedReadingTests(PilotTestCase):
                     "frames": [
                         {
                             "schema": {
-                                "fields": [{"name": "Stock"}],
+                                "fields": [
+                                    {
+                                        "name": "Stock",
+                                        "type": "number",
+                                        "config": {"links": ["private"]},
+                                    }
+                                ],
                                 "meta": {"executedQueryString": "private"},
                             },
                             "data": {"values": [[4123]]},
@@ -234,42 +260,106 @@ class ProtectedReadingTests(PilotTestCase):
             }
         }
 
+    def post(self, body=None, **headers):
+        request = RequestFactory().post(
+            "/api/ds/query",
+            body or self.item["payload"],
+            content_type="application/json",
+            headers={**self.headers, **headers},
+        )
+        return native.query(request)
+
     def test_inheritance_and_immediate_revocation(self):
-        response = self.client.post(self.url, {"panel": "7"})
+        response = self.post()
         self.assertContains(response, "4123")
         self.assertNotContains(response, "SELECT")
         self.assertNotContains(response, "private")
         self.assertIn("no-store", response["Cache-Control"])
         self.reader.request.assert_called_once_with("POST", "ds/query", json=self.item["payload"])
         self.group.permissions.remove(self.profile.permission)
-        self.assertEqual(self.client.post(self.url, {"panel": "7"}).status_code, 403)
+        self.assertEqual(self.post().status_code, 403)
         self.assertEqual(self.reader.request.call_count, 1)
 
+    def test_no_result_view_on_aa(self):
+        self.assertEqual(self.client.get("/grafana-connector/results/a/").status_code, 404)
+        self.assertEqual(self.client.post("/api/ds/query").status_code, 404)
+
     def test_unrelated_board_changed_query_and_altered_request_are_blocked(self):
-        self.assertEqual(
-            self.client.get(reverse("grafana_connector:results", args=["b"])).status_code, 403
-        )
-        for data in (
-            {"panel": "9"},
-            {"panel": ["7", "7"]},
-            {"panel": "7", "from": "now-1y"},
-            {"panel": "7", "rawSql": "other"},
+        for headers in [
+            {"X-Dashboard-Uid": "b"},
+            {"X-Panel-Id": "9"},
+            {"X-Panel-Id": "7,7"},
+            {"Authorization": "Basic other"},
+            {"X-Grafana-Org-Id": "2"},
+            {"Cookie": ""},
+            {"Origin": "https://other.example.org"},
+            {"Cookie": self.headers["Cookie"] + "; " + self.headers["Cookie"]},
+        ]:
+            self.assertEqual(self.post(**headers).status_code, 403)
+        for queries in (
+            [target("SELECT 43")],
+            [target(), target()],
+            [{**target(), "datasource": {"uid": "other"}}],
         ):
-            self.assertEqual(self.client.post(self.url, data).status_code, 403)
+            self.assertEqual(self.post({"queries": queries}).status_code, 403)
         self.api.request.return_value = {"dashboard": dashboard("SELECT 43")}
-        self.assertEqual(self.client.post(self.url, {"panel": "7"}).status_code, 403)
+        self.assertEqual(self.post().status_code, 403)
+        self.reader.request.assert_not_called()
+
+    def test_fields_and_dates_from_browser_never_execute(self):
+        body = {
+            "queries": [{**target(), "maxDataPoints": 200000, "additional": "private"}],
+            "from": "now-3y",
+        }
+        self.assertEqual(self.post(body).status_code, 200)
+        self.reader.request.assert_called_once_with("POST", "ds/query", json=self.item["payload"])
+
+    def test_authentication_and_server_switch(self):
+        reference = self.identity.json.return_value
+        for changes in (
+            {"login": "another"},
+            {"id": 21},
+            {"orgId": 3},
+            {"isDisabled": True},
+            {"isGrafanaAdmin": True},
+            {"authLabels": []},
+        ):
+            self.identity.json.return_value = {**reference, **changes}
+            self.assertEqual(self.post().status_code, 403)
+        self.identity.json.return_value = reference
+        self.identity.status_code = 401
+        self.assertEqual(self.post().status_code, 403)
+        self.identity.status_code = 200
+        Server.objects.update(active=False)
+        self.assertEqual(self.post().status_code, 403)
         self.reader.request.assert_not_called()
 
     def test_membership_identity_and_service_are_required(self):
         for remote in (self.api.members, self.api.level, self.api.users):
             old = remote.return_value
             remote.return_value = {}
-            self.assertEqual(self.client.post(self.url, {"panel": "7"}).status_code, 403)
+            self.assertEqual(self.post().status_code, 403)
             remote.return_value = old
         self.account.enabled = False
         self.account.save()
-        self.assertEqual(self.client.post(self.url, {"panel": "7"}).status_code, 403)
+        self.assertEqual(self.post().status_code, 403)
         self.reader.request.assert_not_called()
+
+    def test_reader_errors_do_not_leak_details(self):
+        self.reader.request.return_value = {"results": {"A": {"status": 400, "error": "private"}}}
+        self.assertNotContains(self.post(), "private", status_code=503)
+
+    @patch("grafana_connector.native.time.time", return_value=1800000000)
+    def test_time_filter_is_pinned(self, clock):
+        from django.core.exceptions import PermissionDenied
+
+        query = target("SELECT 1 WHERE $__timeFilter(date)")
+        plan = {"queries": [query], "from": "now-1h", "to": "now"}
+        body = {"queries": [query], "from": "1799996400000", "to": "1800000000000"}
+        native.check_targets(body, plan)
+        for changes in ({"from": "0"}, {"to": "1700000000000"}):
+            with self.assertRaises(PermissionDenied):
+                native.check_targets({**body, **changes}, plan)
 
 
 class PlanTests(SimpleTestCase):

@@ -6,7 +6,7 @@
     <div class="d-flex align-items-center gap-3">
       <span class="gc-icon"><i class="fa-database"></i></span>
       <div><h1>{% translate "Data sources" %}</h1>
-        <div class="gc-caption">{% translate "Protected reading in Alliance Auth" %}</div>
+        <div class="gc-caption">{% translate "Protected reading in Grafana" %}</div>
       </div>
     </div>
     {% if ready %}<span class="gc-chip gc-live">{% translate "Reader configured" %}</span>{% endif %}
@@ -36,6 +36,7 @@
         {% if board %}
         <h2>{{ board.title }}</h2>
         <p class="gc-caption mt-2 mb-3">{% translate "Approve only results that every assigned reader may see. This includes raw columns before Grafana transformations and hidden fields. Changed queries stop working until reviewed." %}</p>
+        <div class="gc-note mb-3">{% translate "Grafana uses the saved filters. Queries that depend on time must use the saved relative period. Modified selections are blocked." %}</div>
         {% if skipped %}<p class="gc-note mb-3">{% translate "Unsupported panels excluded" %} · {{ skipped }}</p>{% endif %}
         <form method="post">
           {% csrf_token %}<input type="hidden" name="uid" value="{{ uid }}"><input type="hidden" name="revision" value="{{ stored.revision }}">

@@ -1,0 +1,43 @@
+{% extends "grafana_connector/admin_base.html" %}
+{% load i18n l10n %}
+{% block console %}
+{% localize off %}
+<div class="gc"><div class="gc-server">
+  <header class="gc-top mb-4"><h1>{{ title }}</h1></header>
+  {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+  <section class="gc-card p-4">
+    <div class="gc-top"><h2>{{ account.user.username|default:"—" }}</h2>
+      <span class="gc-chip">Grafana #{{ account.grafana_id|default:"—" }}</span>
+    </div>
+    <p class="gc-caption mt-1 gc-break">{{ account.login }}</p>
+    <div class="alert alert-danger">{% translate "This permanently deletes the managed Grafana account and its link. The Alliance Auth account and group memberships stay intact." %}</div>
+    <p class="gc-caption">{% translate "To prevent a new connection, also revoke the member’s Grafana service permission, including any inherited permissions." %}</p>
+    <hr>
+    {% if ready %}
+    <form method="post" autocomplete="off">
+      {% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+      <h2>{% translate "Grafana server administrator" %}</h2>
+      <p class="gc-caption mt-2">{{ site.url }} · {% translate "These credentials are used once and never saved by the connector." %}</p>
+      <div class="gc-fields gc-pair mb-3">
+        <label>{% translate "Administrator login" %}<input required class="form-control mt-1" name="admin_name" maxlength="254" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>{% translate "Password" %}<input required class="form-control mt-1" type="password" maxlength="1024" name="admin_password" autocomplete="new-password"></label>
+      </div>
+      <label class="d-block mb-4">{% blocktranslate with number=account.grafana_id %}Enter ID {{ number }} to confirm deletion{% endblocktranslate %}
+        <input required name="confirm" class="form-control mt-1" autocomplete="off" inputmode="numeric" pattern="{{ account.grafana_id }}" maxlength="20">
+      </label>
+      <div class="gc-top">
+        <a class="btn btn-outline-secondary" href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Cancel" %}</a>
+        <button type="submit" class="btn gc-delete">{% translate "Permanently delete" %}</button>
+      </div>
+    </form>
+    {% else %}
+    <div class="gc-note mb-3">{% translate "Deletion requires a connected server, active synchronization and a verified Grafana ID." %}</div>
+    <div class="gc-top">
+      <a class="btn btn-outline-secondary" href="{% url 'admin:grafana_connector_account_change' account.pk %}">{% translate "Back to account" %}</a>
+      <a class="btn btn-primary" href="{% url 'admin:grafana_connector_setup' %}">{% translate "Configure server" %} →</a>
+    </div>
+    {% endif %}
+  </section>
+</div></div>
+{% endlocalize %}
+{% endblock %}

@@ -13,7 +13,7 @@ Ouvrez **Administration → Grafana → Accès et configuration** dans Alliance 
 | Serveur | Tester le serveur, consulter le catalogue seul ou activer la synchronisation |
 | Accès | Gérer les droits par groupe, membre, dossier ou tableau |
 | Sources | Vérifier les requêtes des panneaux avant leur première mise à disposition |
-| Comptes | Contrôler les liaisons et leur état |
+| Comptes | Contrôler les liaisons ou supprimer un compte Grafana géré |
 | Profils et Règles | Réutiliser des combinaisons de droits avancées |
 
 ### Première connexion
@@ -40,18 +40,30 @@ La première attribution génère un profil technique réutilisable par ressourc
 
 ### Lecture protégée
 
-Si des tableaux partagent une source, donner à un membre le droit de l’interroger peut lui permettre de lire d’autres données. Le connecteur propose une consultation limitée aux résultats validés dans Alliance Auth.
+Si des tableaux partagent une source, donner à un membre le droit de l’interroger peut lui permettre de lire d’autres données. La consultation se fait directement dans Grafana. L’administrateur valide les requêtes une fois dans Alliance Auth. L’installation nécessite le [relais privé pour les panneaux](native.md) sur le serveur Grafana. Conservez le rôle d’organisation `None` et vérifiez que les membres ne disposent d’aucun accès direct aux sources.
 
 1. Dans **Serveur**, une fois la synchronisation activée, enregistrez le jeton d’un compte de service distinct, limité à la lecture de l’organisation et aux requêtes sur les sources nécessaires. Le jeton est chiffré. Il reste sur le serveur.
 2. Dans **Sources**, choisissez un tableau, ouvrez **Vérifier les requêtes enregistrées** et sélectionnez les panneaux. Vérifiez toutes les colonnes renvoyées, y compris les colonnes masquées et les valeurs avant transformation. Une modification de la requête, du panneau ou de la période peut nécessiter une nouvelle validation.
 3. Attribuez le tableau ou son dossier dans **Accès**. Les droits individuels et ceux des groupes déterminent automatiquement qui peut lire les résultats. Aucune permission supplémentaire sur les sources n’est attribuée aux membres.
-4. Le membre connecté ouvre **Grafana → Mes tableaux de bord → Lecture protégée**. Il choisit le panneau puis **Afficher les résultats**. Les valeurs sont présentées sous forme de chiffre ou de tableau, avec les filtres enregistrés. La lecture native dans Grafana reste soumise à ses propres autorisations.
+4. Le membre ouvre le lien du tableau dans Grafana ou utilise **Ouvrir Grafana** depuis Alliance Auth. Grafana affiche les graphiques et applique les transformations. Une fois le dernier droit retiré, le relais refuse les nouvelles lectures. La synchronisation suivante met aussi à jour la navigation dans Grafana.
 
-Les requêtes non prises en charge sont exclues. Les variables de liste ne sont pas recalculées. Le connecteur ne reproduit ni les graphiques ni les transformations du tableau. Pour arrêter la lecture d’un tableau, décochez tous les panneaux et enregistrez.
+Les filtres sont ceux de la requête validée. Les requêtes temporelles nécessitent la période relative enregistrée, en secondes, minutes, heures, jours ou semaines, jusqu’à maintenant. Une sélection différente, une variable dynamique, une source mixte ou un module non pris en charge peuvent empêcher l’affichage. Pour couper la lecture d’un tableau, décochez tous les panneaux et enregistrez. Les autorisations accordées directement dans Grafana restent indépendantes.
 
-### Mise à niveau depuis les versions 0.1 et 0.2
+### Supprimer un compte Grafana
 
-Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
+Dans **Comptes**, ouvrez la fiche du membre puis choisissez **Supprimer le compte Grafana…** sous les boutons d’enregistrement. La suppression est réservée aux superutilisateurs Alliance Auth hors usurpation d’identité. Le serveur doit être connecté avec la synchronisation active. Le numéro Grafana doit être connu.
+
+1. Vérifiez le nom du membre, le serveur et le numéro du compte affiché.
+2. Saisissez les identifiants d’un administrateur du **serveur** Grafana. L’[API d’administration Grafana](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/admin/) exige l’authentification Basic. Un jeton de service ne suffit pas. Le connecteur ne conserve pas ces identifiants.
+3. Recopiez le numéro du compte à supprimer et cliquez sur **Supprimer définitivement** dans les cinq minutes.
+
+Le connecteur vérifie l’identité OAuth, l’organisation unique et le rôle du compte. Il refuse les comptes locaux, administrateurs, provisionnés ou rattachés à plusieurs organisations. Il ne retire la liaison et les jetons OAuth de ce service qu’après confirmation de la disparition du compte Grafana. En cas d’erreur, contrôlez son état dans Grafana avant toute nouvelle tentative.
+
+**Le compte Alliance Auth, les groupes et les droits du membre restent en place.** Si vous souhaitez empêcher une nouvelle inscription, retirez également la permission de connexion et ses éventuels héritages. La simple désactivation reste réversible.
+
+### Mise à niveau depuis les versions 0.1 à 0.3
+
+Pour une installation 0.3, installez le [relais privé](native.md) pour remplacer l’ancienne consultation dans Alliance Auth. Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
 
 ## Exemple de configuration
 
@@ -79,7 +91,7 @@ Dans **Connexions au service**, l’identifiant Grafana apparaît après la prem
 - Après retrait du profil, le membre perd le droit à la prochaine synchronisation, sauf si un autre groupe, état, dossier ou droit personnel le lui accorde encore.
 - Le compte Grafana historique fonctionne toujours dans une autre session de navigateur.
 
-**Un tableau accessible peut afficher une erreur de données.** Les comptes créés ont le rôle d’organisation `None`. Le connecteur gère les tableaux et les dossiers. Il ne donne aucun droit de requête sur les sources. Lorsque l’édition de Grafana le permet, accordez séparément les droits de requête à l’équipe indiquée sur le profil. Restreignez les données à la source. Un utilisateur autorisé à interroger une base peut construire ses propres requêtes. Le rôle global `Viewer` peut exposer des ressources supplémentaires. Consultez la [documentation Grafana sur les sources de données](https://grafana.com/docs/grafana/latest/administration/data-source-management/).
+**Si un graphique reste vide**, vérifiez le jeton de lecture, la validation du panneau dans **Sources**, les filtres enregistrés et le relais privé. Évitez le rôle global `Viewer`. Un droit de requête sur une source partagée peut permettre d’en extraire d’autres données. Consultez la [documentation Grafana sur les sources de données](https://grafana.com/docs/grafana/latest/administration/data-source-management/).
 
 ## Retirer des droits
 
@@ -91,7 +103,7 @@ Dans **Connexions au service**, l’identifiant Grafana apparaît après la prem
 | Retirer un accès individuel | Vérifiez les permissions directes, les groupes et l’état du membre. |
 | Bloquer la reconnexion | Retirez toutes les attributions de **Can connect to Grafana**. Le bouton **Déconnecter** permet au membre de se déconnecter volontairement. |
 
-Le connecteur conserve le compte Grafana. Les autorisations qu’il gère sont retirées à la prochaine synchronisation réussie. Une session Grafana ouverte peut rester active. En cas d’urgence, contrôlez directement les sessions et droits supplémentaires dans Grafana. Les comptes locaux, les liens publics et l’accès anonyme restent indépendants.
+Le retrait de droits conserve le compte Grafana. Les autorisations qu’il gère sont retirées à la prochaine synchronisation réussie. Une session Grafana ouverte peut rester active. En cas d’urgence, contrôlez directement les sessions et droits supplémentaires dans Grafana. Les comptes locaux, les liens publics et l’accès anonyme restent indépendants.
 
 ## Installation
 
@@ -179,4 +191,6 @@ Vous pouvez aussi utiliser [Celery Beat](../README.md#installation) et activer `
 
 ## Retour arrière
 
-Mettez `ENABLED=False` en conservant temporairement `APPLY=True`, rechargez Alliance Auth puis exécutez la synchronisation avec `--apply`. Relancez la simulation et vérifiez l’absence d’erreur et de changement en attente. Arrêtez la tâche planifiée, désactivez le fournisseur OAuth dédié et révoquez le jeton de service. Rétablissez les paramètres sauvegardés. Conservez les tables de correspondance et les comptes historiques. Si OAuth est partagé, préservez les autres clients.
+Si le relais privé est installé, retirez son inclusion dans Nginx, vérifiez la configuration et rechargez Nginx avant d’arrêter le relais. En mode interactif, retirez les droits, synchronisez puis mettez le serveur en pause.
+
+En mode statique, mettez `ENABLED=False` en conservant temporairement `APPLY=True`, rechargez Alliance Auth puis exécutez la synchronisation avec `--apply`. Relancez la simulation et vérifiez l’absence d’erreur et de changement en attente. Arrêtez la tâche planifiée, désactivez le fournisseur OAuth dédié et révoquez le jeton de service. Rétablissez les paramètres sauvegardés. Conservez les tables de correspondance et les comptes historiques. Si OAuth est partagé, préservez les autres clients.

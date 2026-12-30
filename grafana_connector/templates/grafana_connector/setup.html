@@ -49,8 +49,8 @@
   </section>
   <section class="gc-card p-4" id="reader">
     <div class="gc-step mb-2">{% translate "Data sources" %}</div>
-    <h2>{% translate "Protected reading in Alliance Auth" %}</h2>
-    <p class="gc-caption mt-2">{% translate "Members can read results of approved panel queries through Alliance Auth. Direct source access stays disabled. Dashboard and folder assignments determine who can read the results." %}</p>
+    <h2>{% translate "Protected reading in Grafana" %}</h2>
+    <p class="gc-caption mt-2">{% translate "Members open dashboards in Grafana. Your assignments automatically control who can read approved panels, without granting direct access to shared sources." %}</p>
     {% if not active or not stored.sync %}<div class="gc-note">{% translate "Connect the server with synchronization enabled before setting up the reader." %}</div>
     {% elif not reader_enabled %}<div class="gc-note">{% translate "Ask the server operator to configure a private reader key." %}</div>
     {% else %}

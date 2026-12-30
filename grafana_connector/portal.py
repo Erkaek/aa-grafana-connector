@@ -64,11 +64,6 @@ def home(request):
     entries, error = live_catalog()
     access.summarize(entries, request.user)
     visible = [row for row in entries.values() if row["effective"]]
-    site = conf.current_server()
-    for item in visible:
-        item["protected"] = bool(
-            site and site.reader and item["kind"] == "dashboard" and item["uid"] in site.approvals
-        )
     return render(
         request,
         "grafana_connector/home.html",
@@ -76,7 +71,6 @@ def home(request):
             "manager": manager,
             "offline": conf.offline(),
             "can_setup": bool(conf.configured_site() and request.user.is_superuser),
-            "reader": bool(site and site.reader),
             "entries": visible,
             "error": error,
             "account": Account.objects.filter(user=request.user, enabled=True).first(),

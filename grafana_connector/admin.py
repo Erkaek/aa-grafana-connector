@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
-from . import access, conf, portal, reading, server
+from . import access, conf, portal, reading, removal, server
 from .client import Grafana, GrafanaError
 from .models import Account, Grant, Profile, Server
 
@@ -41,6 +41,16 @@ class AccountAdmin(RetainedAdmin):
     list_select_related = ("user",)
     readonly_fields = ("user", "login", "grafana_id")
     fields = (*readonly_fields, "enabled")
+
+    def get_urls(self):
+        return [
+            path(
+                "<int:object_id>/remove/",
+                self.admin_site.admin_view(not_while_impersonating(removal.remove)),
+                name="grafana_connector_account_remove",
+            ),
+            *super().get_urls(),
+        ]
 
     def has_add_permission(self, request):
         return False

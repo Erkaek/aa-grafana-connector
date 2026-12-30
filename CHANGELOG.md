@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0rc1
+
+- Open dashboards in Grafana and retire the AA results page. Add a private reverse proxy fallback for approved native panels, with live session and assignment checks.
+- Allow a superuser to delete one verified, connector-managed Grafana account and its link after explicit confirmation. Preserve the AA user and group permissions.
+- Add a French confirmation screen, mobile and dark styles, deployment instructions and tests. No schema changes since 0.3.
+
 ## 0.3.0rc1
 
 - Move configuration, permissions, source review, accounts, profiles and rules into Alliance Auth administration.
