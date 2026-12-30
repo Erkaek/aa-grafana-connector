@@ -1,14 +1,13 @@
 {% extends "services/services_ctrl_base.html" %}
 {% load i18n %}
 {% block title %}<i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i> Grafana{% endblock %}
-{% block url %}{% translate "Dashboards and folders" %}{% endblock %}
+{% block url %}{% if access %}<a href="{% url 'grafana_connector:home' %}">{% translate "My dashboards" %}</a>{% endif %}{% endblock %}
 {% block user %}
   {% if account and not account.grafana_id %}{% translate "Waiting for first login and sync" %}
   {% elif account %}{{ username }}{% endif %}
 {% endblock %}
 {% block extra %}
-  {% for profile in profiles %}<span class="badge text-bg-secondary">{{ profile.name }}</span> {% empty %}
-    <small class="text-body-secondary">{% translate "No access profile assigned" %}</small>
+  {% for profile in profiles %}<span class="badge text-bg-secondary">{{ profile.name }}</span>
   {% endfor %}
 {% endblock %}
 {% block controls %}

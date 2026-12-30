@@ -40,7 +40,16 @@ class Grafana:
             raise GrafanaError("Unexpected Grafana organization")
 
     def catalog(self):
+        for item in self.resources():
+            yield (
+                item["kind"],
+                item["uid"],
+                " / ".join(filter(None, [item["parent_title"], item["title"]])),
+            )
+
+    def resources(self):
         self.check_org()
+        seen = set()
         for kind, type_name in [("folder", "dash-folder"), ("dashboard", "dash-db")]:
             for page in range(1, 101):
                 rows = self.request(
@@ -48,8 +57,18 @@ class Grafana:
                 )
                 for item in rows:
                     if UID.fullmatch(item["uid"]) and not item.get("isDeleted"):
-                        title = " / ".join(filter(None, [item.get("folderTitle"), item["title"]]))
-                        yield kind, item["uid"], title
+                        key = f"{kind}:{item['uid']}"
+                        if key in seen or item.get("orgId", self.org) != self.org:
+                            raise GrafanaError("Duplicate or unexpected Grafana resource")
+                        seen.add(key)
+                        yield {
+                            "key": key,
+                            "kind": kind,
+                            "uid": item["uid"],
+                            "title": item["title"],
+                            "parent_title": item.get("folderTitle", ""),
+                            "parent": item.get("folderUid", "") or "",
+                        }
                 if len(rows) < 500:
                     break
             else:

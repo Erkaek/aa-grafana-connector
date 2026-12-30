@@ -28,6 +28,11 @@ class AccountAdmin(RetainedAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(RetainedAdmin):
+    change_list_template = "grafana_connector/admin_list.html"
+
+    def has_change_permission(self, request, obj=None):
+        return not (obj and obj.direct_key) and super().has_change_permission(request, obj)
+
     list_display = ("name", "permission", "team_id", "enabled")
     list_select_related = ("permission",)
     search_fields = ("name",)
@@ -60,6 +65,7 @@ class GrantForm(forms.ModelForm):
         if "profile" not in self.fields:
             self.fields.pop("resource", None)
             return
+        self.fields["profile"].queryset = Profile.objects.filter(direct_key__isnull=True)
         field = self.fields["resource"]
         if self.instance.pk:
             key = f"{self.instance.kind}:{self.instance.uid}"
@@ -98,6 +104,11 @@ class GrantForm(forms.ModelForm):
 
 @admin.register(Grant)
 class GrantAdmin(RetainedAdmin):
+    change_list_template = "grafana_connector/admin_list.html"
+
+    def has_change_permission(self, request, obj=None):
+        return not (obj and obj.profile.direct_key) and super().has_change_permission(request, obj)
+
     form = GrantForm
     fields = ("profile", "resource", "level", "enabled")
     list_display = ("resource_label", "profile", "level", "enabled")

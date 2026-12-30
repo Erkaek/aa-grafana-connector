@@ -40,6 +40,10 @@ class Account(models.Model):
 
 
 class Profile(models.Model):
+    # A direct assignment reuses the same AA permission and Grafana team for all
+    # subjects with the same resource and level. Custom profiles keep a NULL key.
+    direct_key = models.CharField(max_length=64, unique=True, null=True, editable=False)
+
     name = models.CharField(_("Access profile"), max_length=100, unique=True)
     identity = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     permission = models.OneToOneField(
@@ -52,6 +56,7 @@ class Profile(models.Model):
     enabled = models.BooleanField(_("Enabled"), default=True)
 
     class Meta:
+        permissions = (("manage_access", "Can manage Grafana assignments"),)
         verbose_name = _("Access profile")
         verbose_name_plural = _("Access profiles")
         default_permissions = ("add", "view", "change")

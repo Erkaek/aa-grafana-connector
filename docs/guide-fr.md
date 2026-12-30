@@ -2,7 +2,27 @@
 
 Le connecteur ajoute une carte **Grafana** dans **Services**. Les membres utilisent leur connexion Alliance Auth. Les responsables choisissent dans l’administration les tableaux de bord et les dossiers auxquels chaque profil donne accès.
 
-[Installation technique](#installation) · [Exemple de configuration](#exemple-de-configuration) · [Vérifications](#vérifications) · [Dépannage](#dépannage) · [Retour arrière](#retour-arrière)
+[Gestion directe](#gestion-directe) · [Installation technique](#installation) · [Exemple de configuration](#exemple-de-configuration) · [Vérifications](#vérifications) · [Dépannage](#dépannage) · [Retour arrière](#retour-arrière)
+
+## Gestion directe
+
+Ouvrez **Grafana → Gérer les accès** dans le menu d’Alliance Auth. La page se trouve à `/grafana-connector/access/`. Elle est également accessible depuis l’administration des profils et des règles Grafana. Un superutilisateur disposant de l’accès à l’administration peut l’ouvrir. Pour déléguer, accordez à un membre du personnel de confiance la permission `grafana_connector.manage_access`. Cette permission permet de modifier les accès Grafana de tous les groupes et membres.
+
+1. Dans **Groupes** ou **Membres**, sélectionnez une cible. La recherche prend en compte le nom du compte et son personnage principal. Utilisez **Afficher la suite** pour parcourir les résultats supplémentaires.
+2. Vérifiez **Connexion à Grafana**. Choisissez **Autoriser la connexion** si nécessaire. Cette permission de base débloque également les profils déjà attribués. La valeur initiale **Ne rien changer** préserve le réglage existant.
+3. Recherchez un tableau ou un dossier. Choisissez **Lecture**, **Modification** ou **Aucun** dans la colonne **Droit direct**. Vous pouvez également cocher plusieurs lignes visibles et appliquer le même niveau à toute la sélection.
+4. Cliquez sur **Vérifier les changements**, relisez le récapitulatif puis choisissez **Enregistrer les modifications**. Les modifications masquées par un filtre figurent aussi dans le récapitulatif. Une sélection périmée ou modifiée par un autre administrateur est refusée.
+5. Les équipes sont mises à jour au prochain passage du planificateur. **Synchroniser** lance immédiatement la synchronisation de tous les profils gérés.
+
+Le catalogue lit les tableaux et dossiers visibles par le compte de service dans l’organisation configurée. **Actualiser le catalogue** récupère les nouvelles ressources. La consultation seule ne crée aucune permission. **Détails des accès** affiche les permissions renvoyées par Grafana et les identifiants des sources détectées, sans exposer les requêtes SQL. Les sources conservent leurs propres autorisations.
+
+La colonne **Autres droits** indique les accès hérités ou accordés par les profils avancés. **Aucun** retire seulement le droit direct. Une autorisation de modification reçue par un groupe ou un dossier reste applicable. La vue **Toutes les attributions** affiche les règles d’Alliance Auth. Les permissions ajoutées manuellement dans Grafana restent indépendantes.
+
+La première attribution génère un profil technique réutilisable par ressource et niveau. Les groupes et utilisateurs d’Alliance Auth restent la source des attributions. Les profils automatiques sont protégés dans l’administration avancée. Les dernières modifications sont inscrites dans le journal d’administration de Django. Les membres retrouvent les ressources attribuées dans **Grafana → Mes tableaux de bord**.
+
+### Mise à niveau depuis la version 0.1
+
+Sauvegardez la base et la configuration, installez la nouvelle version, exécutez `python manage.py migrate grafana_connector` puis rechargez les processus Alliance Auth. Les profils existants restent disponibles. La migration n’accorde aucun droit à un membre.
 
 ## Exemple de configuration
 

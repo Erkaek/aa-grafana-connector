@@ -4,6 +4,23 @@ Give Alliance Auth members a **Grafana** card in **Services**. Admins can group 
 
 [Guide en français](docs/guide-fr.md) · [Security and limitations](SECURITY.md) · [Changelog](CHANGELOG.md)
 
+## Manage access from the AA menu
+
+Open **Grafana → Manage access** at `/grafana-connector/access/`. The page requires an active staff account with `grafana_connector.manage_access` or a staff superuser. The standard AA main-character and impersonation checks apply. The admin changelists for access profiles and grants also link to this page.
+
+1. Choose **Groups** or **Members**, then search for a group, username or main character.
+2. Select **Allow sign-in** if this principal should receive the service permission. This unlocks any existing profile assignments too. Leaving it unchanged is the default.
+3. Filter the live catalog and choose **Read only**, **Can edit** or **No direct grant**. Bulk changes apply only to checked visible rows. Changes already made to hidden rows are included in the review.
+4. Review the changes, then confirm. The next sync applies them. **Sync now** runs the configured reconciliation and can affect all managed profiles.
+
+The catalog follows the configured Grafana organization and the service account's visibility. Opening it does not create profiles, teams or grants. New dashboards appear on refresh. Access details list source identifiers and the permission rows reported by Grafana. They do not prove that the selected member can query the source. The main table describes AA assignments and distinguishes direct rights from other groups, states, folders and custom profiles.
+
+An assignment creates a reusable managed profile and AA permission per resource and level on first use. These rules are read-only in the advanced admin. Removing the last assignment keeps the permission and team for later use. The page records changes in the Django admin log and rejects stale edits. **My dashboards** shows resources assigned through AA. Manually assigned Grafana rights remain separate.
+
+### Upgrade from 0.1
+
+Back up the AA database and configuration, install the new package, run `python manage.py migrate grafana_connector` and reload the AA web and task processes. Existing profiles stay available. No grant is created by the migration. On a clean installation, follow the full setup below.
+
 ## Access model
 
 | In Alliance Auth | In Grafana |
@@ -103,7 +120,7 @@ CELERYBEAT_SCHEDULE["grafana_connector_sync"] = {
 }
 ```
 
-## First profile
+## Optional advanced profiles
 
 1. Open **Admin → Grafana → Access profiles** and create *Logistics*. This creates a permission named *Grafana | Logistics*.
 2. Open **Dashboard and folder access**. Choose the profile, a resource from the live catalog and **View**. Add a second rule for any resource needing **Edit**.

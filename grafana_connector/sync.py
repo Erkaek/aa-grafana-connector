@@ -3,10 +3,14 @@
 from dataclasses import dataclass, field
 
 from allianceauth.utils.cache import get_redis_client
+from django.core.cache import cache
+from django.utils import timezone
 
 from . import conf
 from .client import Grafana, GrafanaError
 from .models import Account, Profile
+
+STATUS_KEY = "grafana_connector:status:v1"
 
 
 @dataclass
@@ -23,7 +27,23 @@ def reconcile(*, apply=False):
     if not lock.acquire():
         raise GrafanaError("Another synchronization is running")
     try:
-        return run(Grafana(), apply, lock)
+        result = run(Grafana(), apply, lock)
+        if apply:
+            cache.set(
+                STATUS_KEY,
+                {
+                    "at": timezone.now(),
+                    "errors": len(result.errors),
+                    "pending": result.pending,
+                    "actions": len(result.actions),
+                },
+                timeout=604800,
+            )
+        return result
+    except Exception:
+        if apply:
+            cache.set(STATUS_KEY, {"at": timezone.now(), "errors": 1}, timeout=604800)
+        raise
     finally:
         if lock.owned():
             lock.release()

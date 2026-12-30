@@ -1,8 +1,10 @@
 from allianceauth import hooks
+from allianceauth.menu.hooks import MenuItemHook
 from allianceauth.services.hooks import ServicesHook, UrlHook
 from django.template.loader import render_to_string
 
 from . import api_urls, conf
+from .access import manager
 from .models import Account, Profile
 from .tasks import schedule
 from .urls import urlpatterns
@@ -31,7 +33,9 @@ class GrafanaService(ServicesHook):
         profiles = (
             [
                 p
-                for p in Profile.objects.filter(enabled=True).order_by("name")
+                for p in Profile.objects.filter(enabled=True, direct_key__isnull=True).order_by(
+                    "name"
+                )
                 if request.user.has_perm(p.perm_name)
             ]
             if access
@@ -76,4 +80,22 @@ def oauth_endpoints():
         api_urls.app_name,
         r"^grafana-connector/oauth/",
         excluded_views=["grafana_connector.views.Token", "grafana_connector.views.UserInfo"],
+    )
+
+
+class GrafanaMenu(MenuItemHook):
+    def render(self, request):
+        if manager(request.user) or (conf.enabled() and conf.allowed(request.user)):
+            return super().render(request)
+        return ""
+
+
+@hooks.register("menu_item_hook")
+def grafana_menu():
+    return GrafanaMenu(
+        "Grafana",
+        "fa-solid fa-chart-line",
+        "grafana_connector:home",
+        order=1500,
+        navactive=["grafana_connector:manage"],
     )

@@ -1,0 +1,157 @@
+{% load i18n %}
+{% translate "No results" as empty %}
+{% translate "Loading…" as loading %}
+{% translate "Error loading data" as failure %}
+{% translate "Changes" as changes %}
+{% translate "Grafana sign-in" as signin %}
+{% translate "Inherited" as inherited %}
+{% translate "Data sources" as sources %}
+{% translate "Grafana permissions" as permissions %}
+{% translate "Sign-in has not been granted. Return to the form to enable it if required." as reminder %}
+{% translate "Folder changes affect every dashboard below that folder." as folders %}
+{% translate "No direct grant" as none %}
+{% translate "Inactive" as inactive %}
+<script>
+(() => {
+  const root = document.getElementById('gc');
+  const get = id => document.getElementById('gc-' + id);
+  const all = selector => Array.from(root.querySelectorAll(selector));
+  const rows = all('[data-entry]');
+  const choices = all('.gc-choice');
+  const form = get('form');
+  const dialog = get('dialog');
+  const selected = root.dataset.selected;
+  let kind = selected.startsWith('user:') ? 'user' : 'group';
+  let pending = 0, submitting = false, lookup = 0, timer;
+  const empty = '{{ empty|escapejs }}', loading = '{{ loading|escapejs }}', failure = '{{ failure|escapejs }}';
+  const fetchJSON = async (path, params) => {
+    const response = await fetch(path + '?' + new URLSearchParams(params), {credentials:'same-origin',cache:'no-store'});
+    if (!response.ok) throw new Error(failure);
+    return response.json();
+  };
+  async function people(more=false) {
+    const seq = ++lookup;
+    const list = get('people');
+    const offset = more ? list.children.length : 0;
+    if (!more) list.textContent = loading;
+    get('hint').hidden = true;
+    try {
+      const data = await fetchJSON(root.dataset.subjects, {kind, q:get('search').value, offset});
+      if (seq !== lookup) return;
+      if (!more) list.textContent = data.items.length ? '' : empty;
+      get('hint').hidden = !data.more;
+      for (const item of data.items) {
+        const a = document.createElement('a');
+        a.className = 'gc-person';
+        const params = new URLSearchParams({subject:item.key});
+        if (get('filter').value) params.set('q', get('filter').value);
+        a.href = '?' + params;
+        a.setAttribute('aria-current', item.key === selected ? 'true' : 'false');
+        const icon = document.createElement('i');
+        icon.className = kind === 'group' ? 'fa-solid fa-users' : 'fa-solid fa-user';
+        const label = document.createElement('span');
+        label.textContent = item.label;
+        const count = document.createElement('span');
+        count.className = 'ms-auto gc-caption';
+        count.textContent = item.active ? (item.members ?? '') : '{{ inactive|escapejs }}';
+        a.append(icon,label,count);
+        list.append(a);
+      }
+    } catch { if (seq === lookup) list.textContent = failure; }
+  }
+  for (const button of all('[data-kind]')) button.onclick = () => {
+    kind = button.dataset.kind;
+    for (const el of all('[data-kind]')) el.classList.toggle('active',el === button);
+    get('search').value = '';
+    get('search').focus();
+    people();
+  };
+  get('hint').onclick = () => people(true);
+  get('search').oninput = () => {lookup++;get('hint').hidden=true;clearTimeout(timer); timer = setTimeout(people,180);};
+  people();
+  function filter() {
+    const q = get('filter').value.trim().toLocaleLowerCase();
+    const category = get('kind').value;
+    let count = 0;
+    for (const row of rows) {
+      const text = [row.dataset.title,row.dataset.path,row.dataset.entry].join(' ').toLocaleLowerCase();
+      row.hidden = (category && row.dataset.type !== category) || !text.includes(q);
+      if (!row.hidden) count++;
+      if (row.querySelector('.gc-check')) row.querySelector('.gc-check').checked = false;
+    }
+    get('count').textContent = count + ' / ' + rows.length;
+    get('empty').hidden = count > 0;
+    if (get('all')) get('all').checked = false;
+  }
+  get('filter').value = new URLSearchParams(location.search).get('q') || '';
+  get('filter').oninput = filter;
+  get('kind').onchange = filter;
+  filter();
+  function summary() {
+    if (!get('service')) return [];
+    const result = [];
+    let folder = false;
+    const service = get('service');
+    if (service.value) result.push('{{ signin|escapejs }} → ' + service.selectedOptions[0].textContent);
+    for (const field of choices) {
+      const row = field.closest('[data-entry]');
+      const dirty = field.value !== field.dataset.original;
+      row.dataset.dirty = String(dirty);
+      field.removeAttribute('name');
+      if (dirty) {
+        field.name = 'grant_' + row.dataset.entry;
+        const before = Array.from(field.options).find(o => o.value === field.dataset.original);
+        result.push([row.dataset.path,row.dataset.title].filter(Boolean).join(' / ') + '   ·   ' +
+          before.textContent + ' → ' + field.selectedOptions[0].textContent);
+        folder ||= row.dataset.type === 'folder';
+      }
+    }
+    pending = result.length;
+    get('summary').textContent = '{{ changes|escapejs }} · ' + pending;
+    get('review').disabled = !pending;
+    if (folder) result.push('\n{{ folders|escapejs }}');
+    if ((service.value === 'off' || (service.value !== 'on' && !{{ service_sources|length }})) && choices.some(field => field.value)) result.push('\n{{ reminder|escapejs }}');
+    return result;
+  }
+  if (get('all')) {
+    get('all').onchange = () => {for (const row of rows) if (!row.hidden) row.querySelector('.gc-check').checked = get('all').checked;};
+    for (const button of all('[data-set]')) button.onclick = () => {
+      for (const row of rows) if (!row.hidden && row.querySelector('.gc-check').checked) row.querySelector('select').value = button.dataset.set;
+      summary();
+    };
+    form.addEventListener('change',summary);
+    form.addEventListener('reset',() => setTimeout(summary,0));
+    form.addEventListener('submit',event => { if (!submitting) event.preventDefault(); });
+    window.addEventListener('beforeunload',event => {if (pending && !submitting) {event.preventDefault();event.returnValue = true;}});
+    get('review').onclick = () => {
+      get('dialog-title').textContent = get('heading').textContent;
+      get('dialog-content').textContent = summary().join('\n');
+      get('apply').hidden = false;
+      dialog.showModal();
+    };
+    get('apply').onclick = () => {submitting = true;get('apply').disabled=true;form.requestSubmit();};
+    summary();
+  }
+  let detailRequest=0;
+  for (const button of all('[data-close]')) button.onclick = () => dialog.close();
+  dialog.addEventListener('close',()=>{detailRequest++;});
+  for (const button of all('[data-info]')) button.onclick = async () => {
+    const seq = ++detailRequest;
+    const row = button.closest('[data-entry]');
+    get('dialog-title').textContent = row.dataset.title;
+    get('dialog-content').textContent = loading;
+    get('apply').hidden = true;
+    dialog.showModal();
+    try {
+      const data = await fetchJSON(root.dataset.inspect,{resource:row.dataset.entry});
+      if (seq !== detailRequest) return;
+      const lines = [row.dataset.entry,''];
+      if (row.dataset.type === 'dashboard') lines.push('{{ sources|escapejs }}',...(data.sources.length ? data.sources : ['—']),'');
+      lines.push('{{ permissions|escapejs }}');
+      if (!data.permissions.length) lines.push('{{ none|escapejs }}');
+      for (const p of data.permissions) lines.push(p.name + ' · ' + p.level + (p.inherited ? ' · {{ inherited|escapejs }}' : ''));
+      get('dialog-content').textContent = lines.join('\n');
+    } catch { if (seq === detailRequest) get('dialog-content').textContent = failure; }
+  };
+})();
+</script>

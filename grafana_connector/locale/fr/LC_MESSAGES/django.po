@@ -99,3 +99,314 @@ msgstr ""
 
 msgid "Synchronization"
 msgstr "Synchronisation"
+
+msgid "AA superuser"
+msgstr "Superutilisateur AA"
+
+msgid ""
+"AA superusers receive all enabled profiles. Use a regular member to verify "
+"restrictions."
+msgstr ""
+"Les superutilisateurs AA disposent de tous les profils activés. Utilisez un "
+"membre ordinaire pour vérifier les restrictions."
+
+msgid "Advanced profiles"
+msgstr "Profils avancés"
+
+msgid "All assignments"
+msgstr "Toutes les attributions"
+
+msgid "All resources"
+msgstr "Toutes les ressources"
+
+msgid "Allow sign-in"
+msgstr "Autoriser la connexion"
+
+msgid "Assign access to"
+msgstr "Attribuer des accès"
+
+msgid "Assignments"
+msgstr "Attributions"
+
+msgid "Changes"
+msgstr "Modifications"
+
+msgid "Check the service log"
+msgstr "Consultez le journal du service"
+
+msgid ""
+"Choose a group or member to edit access. This overview shows assignments "
+"from Alliance Auth."
+msgstr ""
+"Sélectionnez un groupe ou un membre pour modifier ses droits. Cette vue "
+"présente les attributions d’Alliance Auth."
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid ""
+"Connect once through Alliance Auth, then wait for the next sync before "
+"opening a dashboard."
+msgstr ""
+"Connectez-vous une première fois via Alliance Auth, puis attendez la "
+"prochaine synchronisation avant d’ouvrir un tableau."
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Dashboards"
+msgstr "Tableaux de bord"
+
+msgid "Data sources"
+msgstr "Sources de données"
+
+msgid "Details"
+msgstr "Détails"
+
+msgid "Direct access"
+msgstr "Droit direct"
+
+msgid "Direct permission enabled"
+msgstr "Permission directe activée"
+
+msgid "Enable JavaScript to search and edit assignments."
+msgstr "Activez JavaScript pour rechercher et modifier les attributions."
+
+msgid "Error loading data"
+msgstr "Échec du chargement"
+
+msgid "Show more results"
+msgstr "Afficher la suite"
+
+msgid "Folder changes affect every dashboard below that folder."
+msgstr ""
+"La modification d’un dossier concerne tous les tableaux qu’il contient."
+
+msgid ""
+"Folder rights apply to their contents. Removing a direct assignment keeps "
+"inherited and manual access. Data source permissions are separate."
+msgstr ""
+"Les droits d’un dossier s’appliquent à son contenu. Retirer un droit direct "
+"conserve les accès hérités et manuels. Les sources de données ont leurs "
+"propres autorisations."
+
+msgid "Folders"
+msgstr "Dossiers"
+
+msgid "Grafana access"
+msgstr "Accès Grafana"
+
+msgid "Grafana catalog"
+msgstr "Catalogue Grafana"
+
+msgid "Grafana permissions"
+msgstr "Permissions Grafana"
+
+msgid "Grafana sign-in"
+msgstr "Connexion à Grafana"
+
+msgid "Groups"
+msgstr "Groupes"
+
+msgid "Inactive"
+msgstr "Inactif"
+
+msgid "Inherited from"
+msgstr "Hérité de"
+
+msgid "Inherited"
+msgstr "Hérité"
+
+msgid "Keep current setting"
+msgstr "Ne rien changer"
+
+msgid "Last sync"
+msgstr "Dernière synchronisation"
+
+msgid "Loading…"
+msgstr "Chargement…"
+
+msgid "Login or remote updates are disabled in server settings."
+msgstr ""
+"La connexion ou les mises à jour de Grafana sont désactivées dans la "
+"configuration du serveur."
+
+msgid "Manage Grafana access"
+msgstr "Gérer les accès Grafana"
+
+msgid "Manage access"
+msgstr "Gérer les accès"
+
+msgid "Manage my connection in Services"
+msgstr "Gérer ma connexion dans Services"
+
+msgid "Members"
+msgstr "Membres"
+
+msgid "Missing. Sign-in is required to open dashboards."
+msgstr "Non autorisée. La connexion est nécessaire pour ouvrir les tableaux."
+
+msgid "My dashboards"
+msgstr "Mes tableaux de bord"
+
+msgid "No changes yet."
+msgstr "Aucune modification enregistrée."
+
+msgid "No dashboard has been assigned to you in Alliance Auth."
+msgstr "Aucun tableau de bord ne vous est attribué dans Alliance Auth."
+
+msgid "No matching resource."
+msgstr "Aucune ressource ne correspond à la recherche."
+
+msgid "No results"
+msgstr "Aucun résultat"
+
+msgid "No sync recorded yet"
+msgstr "Aucune synchronisation enregistrée"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Other access paths"
+msgstr "Autres droits"
+
+msgid "Preview sync"
+msgstr "Simuler la synchronisation"
+
+msgid "Recent changes"
+msgstr "Dernières modifications"
+
+msgid "Refresh catalog"
+msgstr "Actualiser le catalogue"
+
+msgid "Remove direct sign-in"
+msgstr "Retirer la connexion directe"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Reset"
+msgstr "Annuler les changements"
+
+msgid "Review changes"
+msgstr "Vérifier les changements"
+
+msgid "Save changes"
+msgstr "Enregistrer les modifications"
+
+msgid "Select visible rows"
+msgstr "Sélectionner les lignes visibles"
+
+msgid ""
+"Sign-in has not been granted. Return to the form to enable it if required."
+msgstr ""
+"La connexion n’est pas autorisée. Revenez au formulaire pour l’activer si "
+"nécessaire."
+
+msgid "Sync now"
+msgstr "Synchroniser"
+
+msgid "Unassigned"
+msgstr "Non attribué"
+
+msgid "dashboards"
+msgstr "tableaux de bord"
+
+msgid "folders"
+msgstr "dossiers"
+
+msgid "pending"
+msgstr "en attente"
+
+msgid "Find a dashboard or folder"
+msgstr "Rechercher un tableau ou un dossier"
+
+msgid "Search by name"
+msgstr "Rechercher par nom"
+
+msgid "A managed rule has been modified outside the access page."
+msgstr "Une règle automatique a été modifiée en dehors de la page des accès."
+
+msgid "The managed permission no longer matches its resource."
+msgstr "La permission ne correspond plus à la ressource."
+
+msgid "Circular folder hierarchy."
+msgstr "Boucle dans la hiérarchie des dossiers."
+
+msgid "Superusers already have every permission."
+msgstr "Les superutilisateurs ont déjà toutes les permissions."
+
+msgid "The selection changed or expired. Reload and review it."
+msgstr ""
+"La sélection a changé ou a expiré. Actualisez la page et revérifiez vos "
+"choix."
+
+msgid "Select at least one change."
+msgstr "Sélectionnez au moins une modification."
+
+msgid "Unknown resource or access level."
+msgstr "Ressource ou niveau d’accès inconnu."
+
+msgid ""
+"Cannot load Grafana. No changes were saved. Check the URL, token and "
+"organization."
+msgstr ""
+"Grafana est indisponible. Aucune modification enregistrée. Vérifiez "
+"l’adresse, le jeton et l’organisation."
+
+msgid "Another edit was saved at the same time. Review and retry."
+msgstr ""
+"Une autre modification a été enregistrée au même moment. Vérifiez et "
+"réessayez."
+
+msgid "Changes saved. Managed teams update on the next sync."
+msgstr ""
+"Modifications enregistrées. Les équipes seront mises à jour à la prochaine "
+"synchronisation."
+
+msgid "No changes to save."
+msgstr "Aucune modification à enregistrer."
+
+msgid "Synchronization unavailable or already running. Check the service log."
+msgstr ""
+"Synchronisation indisponible ou déjà en cours. Consultez le journal du "
+"service."
+
+msgid "Synchronization incomplete. Check the service log."
+msgstr "Synchronisation incomplète. Consultez le journal du service."
+
+msgid "Synchronization completed."
+msgstr "Synchronisation terminée."
+
+msgid "Preview only. Grafana writes are disabled."
+msgstr "Simulation uniquement. L’écriture dans Grafana est désactivée."
+
+msgid "Resource unavailable."
+msgstr "Ressource indisponible."
+
+msgid "Grafana cannot return this information."
+msgstr "Grafana ne peut pas fournir ces informations."
+
+msgid "Read only"
+msgstr "Lecture"
+
+msgid "Can edit"
+msgstr "Modification"
+
+msgid "No direct grant"
+msgstr "Aucun"
+
+msgid "Access details"
+msgstr "Détails des accès"
+
+msgid "Revoke access"
+msgstr "Retirer"
+
+msgid "Close dialog"
+msgstr "Fermer"
